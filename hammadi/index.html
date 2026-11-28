@@ -312,6 +312,19 @@ mark{background:color-mix(in srgb,var(--gold) 38%,transparent);color:inherit;bor
 .box,.pp,.cal{border-radius:18px;box-shadow:var(--shadow)}
 .bnav button.on{color:var(--navy)}.bnav button.on i{background:var(--goldbg)}
 .fab{background:var(--hero)}
+:root{--s1:#008a17;--s2:#257de0;--s3:#ec4647;--s4:#6a4ce2;--s5:#f2a600;--s6:#00b894;--s7:#9aa3ad}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--s1:#0aac23;--s2:#338ced;--s3:#eb6263;--s4:#9887ef;--s5:#d28e05;--s6:#00a888;--s7:#7b8490}}
+:root[data-theme="dark"]{--s1:#0aac23;--s2:#338ced;--s3:#eb6263;--s4:#9887ef;--s5:#d28e05;--s6:#00a888;--s7:#7b8490}
+.wrapseg{flex-wrap:wrap;gap:6px}
+.dn{display:flex;align-items:center;gap:16px;padding:12px 14px;flex-wrap:wrap}.dn svg{flex:none}.dn1{font:700 26px 'IBM Plex Sans Arabic',sans-serif;fill:var(--navy)}.dn2{font:12px 'IBM Plex Sans Arabic',sans-serif;fill:var(--mute)}
+.dn circle{transition:opacity .15s}.dn circle:hover{opacity:.75}
+.lg2{flex:1;min-width:170px;display:grid;gap:6px}.lg2>div{display:flex;align-items:center;gap:8px;font-size:13.5px}.lg2 i{width:11px;height:11px;border-radius:3px;flex:none}.lg2 span{flex:1}.lg2 b{color:var(--navy)}.lg2 small{color:var(--mute);width:38px;text-align:left}
+.lg2.row{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 14px 12px}.lg2.row>div{font-size:12px;color:var(--mute)}.lg2.row span{flex:none}
+.stk,.mny{display:flex;align-items:center;gap:10px;padding:9px 14px;border-top:1px solid var(--line)}.stk .nm,.mny .nm{width:70px;font-size:13.5px;font-weight:600;flex:none}
+.stk .bar{display:flex;gap:2px;height:16px;min-width:4px}.stk .bar em{display:block;height:100%;min-width:2px}.stk .bar em:first-child{border-radius:0 4px 4px 0}.stk .bar em:last-child{border-radius:4px 0 0 4px}.stk .bar em:only-child{border-radius:4px}
+.stk>b{font-size:13px;color:var(--navy);margin-inline-start:auto}
+.mny .two{flex:1;display:grid;gap:3px}.mny .two em{display:block;height:9px;border-radius:0 4px 4px 0;min-width:2px}.mny .num{width:92px;text-align:left;font-size:12.5px;font-weight:600;color:var(--navy)}.mny .num small{color:var(--mute);font-weight:400}
+.pt .link.who{display:flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap;color:var(--text);padding:0}
 .ops{display:grid;gap:10px;margin:0 14px}
 .ag{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:12px 14px;display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center}
 .ag .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:var(--goldbg)}
@@ -341,7 +354,6 @@ mark{background:color-mix(in srgb,var(--gold) 38%,transparent);color:inherit;bor
 .chart div{flex:1;text-align:center;font-size:11px;color:var(--mute);display:flex;flex-direction:column;justify-content:flex-end;height:100%}
 .chart div i{display:block;border-radius:8px 8px 0 0;background:linear-gradient(180deg,var(--gold2),var(--gold));margin:0 auto;width:70%}.chart div b{color:var(--navy);font-size:12px}
 .lab{display:flex;justify-content:space-around;padding:4px 16px 10px;font-size:11px;color:var(--mute)}
-select.seswho{font:inherit;font-size:13px;padding:4px 8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text)}
 .cd .gd,.wd .dh .gd,.sd .gd{display:block;font-size:9.5px;color:var(--mute);font-weight:400;line-height:1.15}
 .sd.on .gd{color:#dfe6ee}
 .cd{min-height:52px}
@@ -433,7 +445,7 @@ const S = {
   draft: {}, back: [],
   // آخر واجهةٍ اختارها (قسم، أو كل مهامي، أو مهام الفريق، أو التقويم) وطريقة التقويم: تبقى للفتحة الجاية
   // يفتح على الرئيسية كل مرة؛ هي التي تجمع اليوم والأسبوع والأقسام
-  view: 'home', homeDay: iso(new Date()), navSheet: '', statPer: 'm', dabt: {}, ops: {},
+  view: 'home', homeDay: iso(new Date()), navSheet: '', statWho: '', ops: {},
   ddOpen: false, teamOpen: {}, flash: '',
   cal: { mode: (() => { try { return localStorage.getItem('hammadi.calmode') || 'week'; } catch (e) { return 'week'; } })(), who: 'all', ref: iso(new Date()), day: iso(new Date()) },
   // الضغط على إشعار يفتح مهمته: مفتاحها يصل في الرابط (?open=) أو من عامل الخدمة
@@ -462,7 +474,7 @@ const HEAD = {
   caseNo: /رقم القضي/, lawyer: /^(المحامي|المسؤول)/, memo: /نوع المذكر/, req: /^المطلوب/,
   session: /(تاريخ|موعد) الجلس|تار+يخ انتها/, court: /^المحكمة/, circuit: /^الدائرة/,
   plaintiff: /اسم المدعي/, defendant: /المدعى عليه|اسم المدعى/, type: /نوع القضي/,
-  last: /[اآ]خر (اجراء|إجراء)/, nSes: /^عدد الجلسات/, status: /^حالة/, remain: /^المتبقي/, deadline: /عداد المه/, note: /^ملاحظ/,
+  last: /[اآ]خر (اجراء|إجراء)/, nSes: /^عدد الجلسات/, nMemo: /^عدد المذكرات/, claim: /^قيمة (المطالب|القرار)/, award: /^المبلغ المحكوم/, status: /^حالة/, remain: /^المتبقي/, deadline: /عداد المه/, note: /^ملاحظ/,
 };
 // تبويب «لوائح الاستئناف» منسوخٌ من تبويبات المحاكم وأغلب عناوينه «العمود ٢…»؛ فما لم يُسمَّ يؤخذ بموضعه هناك
 const STD = { caseNo: 0, lawyer: 3, court: 4, circuit: 5, plaintiff: 6, defendant: 7, type: 10, session: 11, last: 15 };
@@ -798,128 +810,83 @@ function calHtml(big) {
     <div style="display:flex"><button class="phonebtn" data-act="calsub" data-v="me">📲 اشترك في تقويمي</button><button class="phonebtn" style="border-inline-start:1px solid var(--line)" data-act="calsub" data-v="team">👥 تقويم الفريق</button></div></div>`;
 }
 
-/* ───────── سجل الجلسات والإحصائيات ─────────
-   الشيت يحفظ الجلسة القادمة فقط، فالموقع يسجّل كل جلسةٍ يراها في الإعداد المشترك (sesLog)، ولما يمرّ يومها
-   تُحسب لمحاميها في الشيت. والجلسة المؤجلة (تغيّر موعدها قبل أن يأتي) تُمحى من السجل فلا تُحسب.
-   ومع السجل الضبوط من درايف (تبويب «ضبوط» في جدول المكتبة): من وقّع منّا في خانة التوقيع هو من حضر.
-   وتصحيح الفريق (sesWho) يغلب الاثنين */
-const sesKey = (c, d) => `${c}_${d}`;
-function logSessions() {
-  const log = S.cfg.sesLog || {}, T = TODAY(), now = new Set(), patch = {};
-  const val = g => [matchTeam(g.lawyer) || g.lawyer || '', g.t || '', [g.court, g.circuit && 'ج' + g.circuit].filter(Boolean).join(' · ')].join('|');
-  for (const g of S.sheet.sessions || []) {
-    const k = sesKey(g.caseNo, g.d), v = val(g);
-    now.add(k); if (log[k] !== v) patch[k] = v;
+/* ───────── الإحصائيات: مرجعٌ لكل محامٍ من الشيت ─────────
+   كل قضية تُحسب مرةً لمحاميها (تتكرّر بين «العام» وتبويب محكمتها، فيؤخذ الصف الذي فيه محامٍ وحالة):
+   حالتها، ومحكمتها، والمطالبة والمحكوم به، وعدد جلساتها ومذكراتها كما في أعمدة الشيت.
+   والمجموع يُحفظ في الملخّص المشترك فيظهر صحيحًا حتى قبل أن يقرأ الجهاز الشيت كاملًا */
+// ألوان الحالات: مرتّبة لتنجح فحوص عمى الألوان في الوضعين (الأخضر والأحمر لا يتجاوران)
+const STC = [['w', 'لصالح الحمادي', 'var(--s1)'], ['o', 'قيد النظر', 'var(--s2)'], ['l', 'ضد الحمادي', 'var(--s3)'], ['ap', 'عند الاستئناف', 'var(--s4)'], ['tn', 'تنازل/ترك', 'var(--s5)'], ['s', 'صلح', 'var(--s6)'], ['x', 'أخرى', 'var(--s7)']];
+const stCat = t => /استئناف/.test(t) ? 'ap' : /قيد النظر|جاري/.test(t) ? 'o' : /جزئي/.test(t) ? 'x' : /لصالح/.test(t) ? 'w' : /ضد/.test(t) ? 'l' : /تنازل|ترك/.test(t) ? 'tn' : /صلح/.test(t) ? 's' : 'x';
+const courtOf = r => { const c = String(r.court || r.tab || ''); return /عام/.test(c) ? 'العامة' : /ادار|إدار/.test(c) ? 'الإدارية' : /عمال/.test(c) ? 'العمالية' : /تجار/.test(c) ? 'التجارية' : /تنفيذ/.test(c) ? 'التنفيذ' : /لجن|فض/.test(c) ? 'اللجان' : c ? 'أخرى' : 'غير محددة'; };
+const money = v => { const s = String(v || '').replace(/[٠-٩]/g, c => AR.indexOf(c)).replace(/[٬,\s]|SAR|ر\.?س|ريال/g, '').replace('٫', '.'); const n = parseFloat(s); return isFinite(n) && /^\d/.test(s) ? n : 0; };
+const intOf = v => { const n = parseInt(String(v || '').replace(/[٠-٩]/g, c => AR.indexOf(c)), 10); return n > 0 ? n : 0; };
+function caseAgg(rows) {
+  const best = new Map();
+  for (const r of rows) { const sc = (r.lawyer ? 2 : 0) + (r.status ? 1 : 0), o = best.get(r.caseNo); if (!o || sc > o.sc) best.set(r.caseNo, { sc, r }); }
+  const by = {};
+  for (const { r } of best.values()) {
+    const w = matchTeam(r.lawyer) || (r.lawyer ? r.lawyer : 'غير مسندة'), a = by[w] = by[w] || { n: 0, st: {}, claim: 0, award: 0, ses: 0, memo: 0, court: {} };
+    const k = stCat(r.status || ''); a.n++; a.st[k] = (a.st[k] || 0) + 1;
+    a.claim += money(r.claim); a.award += money(r.award); a.ses += intOf(r.nSes); a.memo += intOf(r.nMemo);
+    const c = courtOf(r); a.court[c] = (a.court[c] || 0) + 1;
   }
-  // جلسةٌ مضى يومها وتاريخها باقٍ في الشيت (لم تُكتب القادمة بعد) انعقدت، فتُسجَّل لمحاميها إن لم تكن مسجّلة.
-  // فتظهر الجلسات الماضية في الإحصائيات من أول قراءة، لا مما رآه الموقع من يوم ركّب السجل وحده
-  for (const g of sessionsFrom(S.sheet.cases || [], true)) { const k = sesKey(g.caseNo, g.d); if (log[k] == null) patch[k] = val(g); }
-  for (const k of Object.keys(log)) { const d = k.split('_')[1]; if (d > T && !now.has(k)) patch[k] = null; }
-  if (!Object.keys(patch).length) return;
-  const next = { ...log }; for (const [k, v] of Object.entries(patch)) v == null ? delete next[k] : next[k] = v;
-  S.cfg.sesLog = next; DB.saveCfg({ sesLog: patch });
+  return by;
 }
-// كل جلسةٍ مضت: من السجل والضبوط، بلا تكرار. who فارغٌ إن لم يحضرها أحدٌ منّا
-function pastSessions() {
-  const T = TODAY(), by = new Map(), fix = S.cfg.sesWho || {};
-  // الأضعف أولًا: نسخ الجدول القديمة، ثم سجلّ الموقع يغلبها، ثم الضبوط، ثم تصحيح الفريق
-  for (const z of S.dabt.past || []) { const w = matchTeam(z.lawyer) || z.lawyer; by.set(sesKey(z.caseNo, z.d), { c: z.caseNo, d: z.d, where: z.where, who: w ? [w] : [], src: 'copy' }); }
-  for (const z of S.dabt.week || []) { if (z.d > T) continue; const w = matchTeam(z.lawyer) || z.lawyer; by.set(sesKey(z.caseNo, z.d), { c: z.caseNo, d: z.d, t: z.t, where: z.where, who: w ? [w] : [], src: 'week' }); }
-  for (const [k, v] of Object.entries(S.cfg.sesLog || {})) { const [c, d] = k.split('_'); if (d > T) continue; const [w, t, where, h] = String(v).split('|'); by.set(k, { c, d, t, where, who: w ? [w] : [], src: h === 'hand' ? 'hand' : 'log' }); }
-  for (const z of S.dabt.list || []) { const k = sesKey(z.caseNo, z.d), o = by.get(k) || { c: z.caseNo, d: z.d, where: '' }; by.set(k, { ...o, who: z.who, struck: z.struck, src: 'dabt' }); }
-  for (const [k, o] of by) if (fix[k] != null) { o.who = fix[k] ? [fix[k]] : []; o.fixed = true; }
-  return [...by.values()].sort((a, b) => b.d.localeCompare(a.d));
-}
-async function loadDabt(interactive) {
-  const Z = S.dabt; if (Z.loading) return;
-  Z.loading = true; Z.err = '';
-  try {
-    if (!Z.list) { const c = await IDB.get('dabt2:' + (S.cfg.sheetId || '')); if (c) { Z.list = c.list; Z.past = c.past || []; Z.week = c.week || []; Z.at = c.at; } }
-    if (interactive || !Z.at || Date.now() - Z.at > MEMO_FRESH) {
-      // من سكربت الشيت إن كان مربوطًا (بلا إذن)، وإلا بإذن قوقل
-      const tab = async name => { if (webOn()) { try { const r = await DB.readWeb(S.cfg.webUrl, S.cfg.hookSecret, '', name); return r.rows ? { rows: r.rows } : null; } catch (e) { console.error('web tab', e); } } return DB.readDabt(S.cfg.sheetId, interactive, name); };
-      const [res, pr, wk] = await Promise.all([tab('ضبوط').catch(e => { Z.err = e.message || String(e); return null; }), tab('جلسات سابقة').catch(e => (console.error(e), null)), tab('جلسات الأسبوع').catch(e => (console.error(e), null))]);
-      Z.week = ((wk && wk.rows) || []).map(r => { const d = pickDate(r[1]); return d && r[0] ? { caseNo: String(r[0]).trim(), d, lawyer: String(r[2] || '').trim(), where: [r[3], r[4] && 'ج' + r[4]].filter(Boolean).join(' · '), t: r[5] || '' } : null; }).filter(Boolean);
-      const T = TODAY(); Z.past = ((pr && pr.rows) || []).map(r => { const d = pickDate(r[1]); return d && d < T && r[0] ? { caseNo: String(r[0]).trim(), d, lawyer: String(r[2] || '').trim(), where: [r[3], r[4] && 'ج' + r[4]].filter(Boolean).join(' · ') } : null; }).filter(Boolean);
-      if (res) {
-        const team = S.cfg.team || [];
-        Z.list = res.rows.map(r => { const z = LIB.parseDabt(r[8], team); if (!z.caseNo || !z.h) return null; const d = fromHijri(z.h[0], z.h[1], z.h[2]); return d ? { caseNo: z.caseNo, d, who: z.who, struck: z.struck } : null; }).filter(Boolean);
-        Z.none = false;
-      } else { Z.none = !Z.err; Z.list = Z.list || []; }
-      if (res || Z.past.length || Z.week.length) { Z.at = Date.now(); IDB.set('dabt2:' + (S.cfg.sheetId || ''), { at: Z.at, list: Z.list, past: Z.past, week: Z.week }); }
-    }
-  } catch (e) { console.error(e); Z.err = e.message || String(e); }
-  Z.loading = false; if (S.view === 'stats') render();
+const aggNow = () => (S.sheet.at && S.sheet.cases.some(r => r.claim != null)) ? caseAgg(S.sheet.cases) : (S.cfg.sheetCache && S.cfg.sheetCache.ag) || caseAgg(S.sheet.cases || []);
+function aggSum(list) { const t = { n: 0, st: {}, claim: 0, award: 0, ses: 0, memo: 0, court: {} }; for (const a of list) { if (!a) continue; t.n += a.n; t.claim += a.claim; t.award += a.award; t.ses += a.ses; t.memo += a.memo; for (const [k, v] of Object.entries(a.st)) t.st[k] = (t.st[k] || 0) + v; for (const [k, v] of Object.entries(a.court)) t.court[k] = (t.court[k] || 0) + v; } return t; }
+// المبالغ مختصرة: ١٨٩٫٢ مليون، ٤٥٠ ألف
+const amt = v => v >= 1e6 ? ar(Math.round(v / 1e5) / 10) + ' مليون' : v >= 1e3 ? ar(Math.round(v / 1e3)) + ' ألف' : ar(Math.round(v));
+const pctOf = (a, b) => b ? Math.round(a / b * 100) : null;
+// حلقة الحالات: SVG بقطعٍ يفصلها فراغٌ رفيع، والعدد والنسبة في الدليل بجانبها لا على الألوان وحدها
+function donut(st, n) {
+  const R = 52, C = 2 * Math.PI * R; let off = 0;
+  const segs = STC.filter(([k]) => st[k]).map(([k, l, c]) => { const f = st[k] / n, len = Math.max(0, f * C - (n > 1 ? 2 : 0)); const s = `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${c}" stroke-width="22" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}"><title>${l}: ${ar(st[k])} (${ar(Math.round(f * 100))}٪)</title></circle>`; off += f * C; return s; }).join('');
+  return `<div class="dn"><svg viewBox="0 0 140 140" width="150" height="150" role="img" aria-label="توزيع حالات القضايا"><g transform="rotate(-90 70 70)">${segs}</g><text x="70" y="66" text-anchor="middle" class="dn1">${ar(n)}</text><text x="70" y="86" text-anchor="middle" class="dn2">قضية</text></svg>
+    <div class="lg2">${STC.filter(([k]) => st[k]).map(([k, l, c]) => `<div><i style="background:${c}"></i><span>${l}</span><b>${ar(st[k])}</b><small>${ar(Math.round(st[k] / n * 100))}٪</small></div>`).join('')}</div></div>`;
 }
 function statsHtml(all) {
-  const T = TODAY(), per = S.statPer || 'm', team = S.cfg.team || [];
-  if (!S.dabt.loading && !S.dabt.tried) { S.dabt.tried = true; setTimeout(() => loadDabt(), 0); }
-  const [mf, mt] = hMonth(T);
-  const start = per === 'm' ? mf : per === '3' ? hMonth(addD(hMonth(addD(mf, -1))[0], -1))[0] : (([y]) => fromHijri(y, 1, 1))(hParts(P(T)));
-  const inP = d => !!d && d >= start && d <= T;
-  const open = all.filter(i => i.status !== 'done'), done = all.filter(i => i.status === 'done' && inP(i.doc.doneDate));
-  const [pf, pt] = hMonth(addD(mf, -1)), prevM = all.filter(i => i.status === 'done' && i.doc.doneDate >= pf && i.doc.doneDate <= pt).length;
-  const hot = open.filter(urg), late = hot.filter(i => i.left < 0).length;
+  const T = TODAY(), team = S.cfg.team || [], who = S.statWho || me() || 'all', ag = aggNow();
+  const [mf] = hMonth(T), mine = t => all.filter(i => i.who === t), open = L => L.filter(i => i.status !== 'done'), doneM = L => L.filter(i => i.status === 'done' && i.doc.doneDate >= mf && i.doc.doneDate <= T);
   const onTime = L => { const w = L.filter(i => i.due); return w.length ? Math.round(w.filter(i => i.doc.doneDate <= i.due).length / w.length * 100) : null; };
   const pct = v => v == null ? '—' : ar(v) + '٪';
-  const ses = pastSessions().filter(o => inP(o.d)), miss = ses.filter(o => !o.who.length);
-  const nTot = (S.cfg.sheetCache && S.cfg.sheetCache.n) || sesTotals(S.sheet.cases || []), nAll = Object.values(nTot).reduce((a, b) => a + b, 0);
-  const stT = (S.cfg.sheetCache && S.cfg.sheetCache.st) || statusTotals(S.sheet.cases || []);
-  // الأسبوع من الأحد إلى الخميس (ويوم السبت: الأسبوع الجاي): ما مضى من السجل، وما بقي من الشيت
-  const wd = P(T).getDay(), wS = wd === 6 ? addD(T, 1) : addD(T, -wd), wE = addD(wS, 4);
-  const wk = new Map(); for (const o of pastSessions()) if (o.d >= wS && o.d <= wE) wk.set(sesKey(o.c, o.d), o.who);
-  for (const g of S.sheet.sessions || []) if (g.d >= wS && g.d <= wE && !wk.has(sesKey(g.caseNo, g.d))) wk.set(sesKey(g.caseNo, g.d), [matchTeam(g.lawyer) || g.lawyer]);
-  const wkN = t => [...wk.values()].filter(w => w.includes(t)).length;
-  const perLbl = { m: 'هذا الشهر', 3: '٣ أشهر', y: 'السنة' };
   const kpi = (n, l, sub, c) => `<div class="kpi"${c ? ` style="--c:${c}"` : ''}><b>${n}</b><span>${l}</span><small>${sub}</small></div>`;
-  const cntK = (L, k) => L.filter(i => i.kind === k).length;
-  const secMax = Math.max(1, ...['m', 'a', 's', 'e'].map(k => cntK(open, k) + cntK(done, k)));
-  const months = []; { let f = mf; for (let i = 0; i < 6; i++) { const r = hMonth(f); months.unshift(r); f = hMonth(addD(r[0], -1))[0]; } }
-  const mCounts = months.map(([a, b]) => all.filter(i => i.status === 'done' && i.doc.doneDate >= a && i.doc.doneDate <= b).length), mMax = Math.max(1, ...mCounts);
-  const short = n => n.replace('ربيع الأول', 'ربيع ١').replace('ربيع الآخر', 'ربيع ٢').replace('جمادى الأولى', 'جمادى ١').replace('جمادى الآخرة', 'جمادى ٢').replace('ذو القعدة', 'ذو القعدة').replace('ذو الحجة', 'ذو الحجة');
-  const up = S.sheet.sessions || [], [nf, nt] = hMonth(addD(mt, 1));
-  const thisM = pastSessions().filter(o => o.d >= mf && o.d <= T).length + up.filter(g => g.d > T && g.d <= mt).length;
-  const circ = (() => { const c = {}; for (const g of up) { const w = [g.court, g.circuit && 'ج' + g.circuit].filter(Boolean).join(' · '); if (w) c[w] = (c[w] || 0) + 1; } return Object.entries(c).sort((a, b) => b[1] - a[1])[0]; })();
-  const Z = S.dabt, note = Z.err ? `<div class="hint" style="margin:8px 16px 0">الضبوط ما انقرت: ${esc(Z.err)}. <button class="link" data-act="dabtload">تجديد الإذن</button></div>`
-    : Z.none ? `<div class="hint" style="margin:8px 16px 0">حضور الجلسات السابقة يُحسب من الضبوط بعد تحديث سكربت الشيت للنسخة الجديدة. <button class="link" data-act="menu">افتح الإعدادات ←</button></div>` : '';
-  const sr = (l, v, st) => `<div class="sr"${st ? ` style="${st}"` : ''}><span class="nm" style="width:auto;flex:1">${l}</span>${v}</div>`;
-  return `<div class="h1">الإحصائيات</div><div class="sub">${esc(hRange(start, T))} · ${esc(gRange(start, T))}</div>
-  <div class="seg">${[['m', perLbl.m], ['3', perLbl[3]], ['y', perLbl.y]].map(([k, l]) => `<button class="${per === k ? 'on' : ''}" data-act="statper" data-v="${k}">${l}</button>`).join('')}</div>
-  <div class="kpis">${kpi(ar(open.length), 'مفتوحة الآن', 'من كل الأقسام')}${kpi(ar(done.length), 'أُنجزت ' + perLbl[per], per === 'm' ? `الشهر الماضي ${ar(prevM)}` : '&nbsp;', 'var(--g)')}${kpi(ar(hot.length), 'عاجلة', late ? `منها ${ar(late)} متأخرة` : 'لا متأخر', 'var(--r)')}${kpi(pct(onTime(done)), 'في الموعد', 'من المنجز في الفترة', 'var(--b)')}</div>
+  const chips = `<div class="seg wrapseg">${team.map(t => `<button class="${who === t ? 'on' : ''}" data-act="statwho" data-v="${esc(t)}">${esc(t)}${t === me() ? ' (أنا)' : ''}</button>`).join('')}<button class="${who === 'all' ? 'on' : ''}" data-act="statwho" data-v="all">👥 كل الفريق</button></div>`;
+  const src = `<div class="meta" style="margin:10px 16px 0">من أعمدة الشيت: المحامي، حالة القضية، المحكمة، قيمة المطالبة، المبلغ المحكوم به، عدد الجلسات، عدد المذكرات. ${S.sheet.at ? 'آخر قراءة ' + hm12(S.sheet.at.toTimeString().slice(0, 5)) : 'من آخر نسخة محفوظة'}.</div>`;
+  if (who !== 'all') {
+    const a = ag[who] || { n: 0, st: {}, claim: 0, award: 0, ses: 0, memo: 0, court: {} }, st = a.st, won = st.w || 0, lost = st.l || 0, L = mine(who), O = open(L), D = doneM(L);
+    const courts = Object.entries(a.court).sort((x, y) => y[1] - x[1]), cMax = Math.max(1, ...courts.map(x => x[1]));
+    return `<div class="h1">الإحصائيات</div><div class="sub">مرجع ${esc(who)}${who === me() ? ' — أرقامك أنت' : ''}</div>${chips}
+    <div class="kpis">${kpi(ar(a.n), 'قضية مسندة', `قيد النظر الآن ${ar((st.o || 0) + (st.ap || 0))}`)}${kpi(pct(pctOf(won, won + lost)), 'نسبة الكسب', `${ar(won)} لصالح · ${ar(lost)} ضد`, 'var(--g)')}${kpi(amt(a.claim), 'إجمالي المطالبات', `حُكم بـ ${amt(a.award)}${a.claim ? ` (${pct(pctOf(a.award, a.claim))})` : ''}`, 'var(--b)')}${kpi(ar(a.ses), 'جلسة', a.n ? `متوسط ${ar(Math.round(a.ses / a.n * 10) / 10)} لكل قضية` : '&nbsp;')}${kpi(ar(a.memo), 'مذكرة', a.n ? `متوسط ${ar(Math.round(a.memo / a.n * 10) / 10)} لكل قضية` : '&nbsp;')}</div>
+    <div class="hgrid"><div>
+      <div class="box"><div class="bt">⚖️ حالات القضايا</div>${a.n ? donut(st, a.n) : '<div class="meta" style="padding:12px 14px">ما فيه قضايا مسندة باسمه في الشيت.</div>'}</div>
+    </div><div>
+      <div class="box"><div class="bt">🏛️ حسب المحكمة</div>${courts.map(([c, v]) => `<div class="sr"><span class="nm">${esc(c)}</span><span class="br"><em style="width:${v / cMax * 100}%;background:var(--s2)"></em></span><span class="num">${ar(v)} قضية</span></div>`).join('') || '<div class="meta" style="padding:12px 14px">—</div>'}</div>
+      <div class="box"><div class="bt">✅ مهامه في الموقع <small>هذا الشهر</small></div>
+        <div class="sr"><span class="nm" style="width:auto;flex:1">مفتوحة الآن</span><b class="big">${ar(O.length)}</b></div>
+        <div class="sr"><span class="nm" style="width:auto;flex:1">عاجلة</span><b class="big" style="color:var(--r)">${ar(O.filter(urg).length)}</b></div>
+        <div class="sr"><span class="nm" style="width:auto;flex:1">أنجز هذا الشهر</span><b class="big" style="color:var(--g)">${ar(D.length)}</b></div>
+        <div class="sr"><span class="nm" style="width:auto;flex:1">في الموعد</span><b class="big">${pct(onTime(D))}</b></div></div>
+    </div></div>${src}`;
+  }
+  // كل الفريق: مقارنةٌ تبيّن من يحمل ماذا، وجدولٌ مرجعي
+  const rows = team.map(t => [t, ag[t] || { n: 0, st: {}, claim: 0, award: 0, ses: 0, memo: 0, court: {} }]), tot = aggSum(rows.map(x => x[1])), nMax = Math.max(1, ...rows.map(([, a]) => a.n)), mMax = Math.max(1, ...rows.map(([, a]) => a.claim));
+  const un = ag['غير مسندة'];
+  return `<div class="h1">الإحصائيات</div><div class="sub">كل الفريق — من يحمل كم، وكيف تنتهي قضاياه</div>${chips}
+  <div class="kpis">${kpi(ar(tot.n), 'قضية مسندة', un ? `وغير مسندة ${ar(un.n)}` : '&nbsp;')}${kpi(pct(pctOf(tot.st.w || 0, (tot.st.w || 0) + (tot.st.l || 0))), 'نسبة الكسب', `${ar(tot.st.w || 0)} لصالح · ${ar(tot.st.l || 0)} ضد`, 'var(--g)')}${kpi(amt(tot.claim), 'إجمالي المطالبات', `حُكم بـ ${amt(tot.award)}`, 'var(--b)')}${kpi(ar(tot.ses), 'جلسة', `${ar(tot.memo)} مذكرة`)}</div>
   <div class="hgrid"><div>
-    <div class="box"><div class="bt">🗂️ حسب القسم <small>مفتوحة · أُنجزت</small></div>${['m', 'a', 's', 'e'].map(k => { const o = cntK(open, k), d = cntK(done, k);
-      return `<button class="sr" data-act="sec" data-v="${k}"><span class="nm"><i style="background:${SECC[k]}"></i>${TABN[k]}</span><span class="br"><em style="width:${o / secMax * 100}%;background:${SECC[k]}"></em><em style="width:${d / secMax * 100}%;background:color-mix(in srgb,${SECC[k]} 35%,white)"></em></span><span class="num">${ar(o)} مفتوحة · ${ar(d)} منجزة</span></button>`; }).join('')}</div>
-    <div class="box"><div class="bt">📈 المنجز شهريًّا <small>آخر ستة أشهر هجرية</small></div><div class="chart">${mCounts.map(v => `<div><b>${ar(v)}</b><i style="height:${Math.max(3, v / mMax * 100)}px"></i></div>`).join('')}</div>
-      <div class="lab">${months.map(([a]) => `<span>${short(HMN[hParts(P(a))[1] - 1])}</span>`).join('')}</div></div>
-    <div class="box"><div class="bt">📅 جلسات الأسبوع <small>${esc(hRange(wS, wE))} · الأحد–الخميس</small></div>
-      ${team.map(t => sr(`<span class="who">${mini(t)}${esc(t)}</span>`, `<b class="big">${ar(wkN(t))}</b>`)).join('')}
-      ${sr('<b>المجموع</b>', `<b class="big">${ar(wk.size)}</b>`)}</div>
-    <div class="box"><div class="bt">📂 حالة القضايا <small>من عمود «حالة القضية»</small></div><div class="tw"><table class="pt"><tr><th>الشخص</th><th>قيد النظر</th><th>لصالح الحمادي</th><th>ضد الحمادي</th></tr>
-      ${team.map(t => { const o = stT[t] || { o: 0, w: 0, l: 0 }; return `<tr><td><span class="who">${mini(t)}${esc(t)}</span></td><td style="font-weight:700">${ar(o.o)}</td><td style="color:var(--g);font-weight:700">${ar(o.w)}</td><td style="color:var(--r);font-weight:700">${ar(o.l)}</td></tr>`; }).join('')}
-      <tr><td><b>المجموع</b></td>${['o', 'w', 'l'].map(k => `<td><b>${ar(team.reduce((a, t) => a + ((stT[t] || {})[k] || 0), 0))}</b></td>`).join('')}</tr></table></div></div>
+    <div class="box"><div class="bt">⚖️ قضايا كل محامٍ حسب الحالة</div>
+      ${rows.map(([t, a]) => `<div class="stk"><span class="nm">${esc(t)}</span><span class="bar" style="width:${a.n / nMax * 100}%">${STC.filter(([k]) => a.st[k]).map(([k, l, c]) => `<em style="flex:${a.st[k]};background:${c}" title="${esc(t)} · ${l}: ${ar(a.st[k])}"></em>`).join('')}</span><b>${ar(a.n)}</b></div>`).join('')}
+      <div class="lg2 row">${STC.map(([k, l, c]) => `<div><i style="background:${c}"></i><span>${l}</span></div>`).join('')}</div></div>
+    <div class="box"><div class="bt">💰 المطالبات والمحكوم به</div>
+      ${rows.map(([t, a]) => `<div class="mny"><span class="nm">${esc(t)}</span><span class="two"><em style="width:${a.claim / mMax * 100}%;background:var(--s2)" title="المطالبات: ${amt(a.claim)}"></em><em style="width:${a.award / mMax * 100}%;background:var(--s1)" title="المحكوم به: ${amt(a.award)}"></em></span><span class="num">${amt(a.claim)}<br><small>حُكم ${amt(a.award)}</small></span></div>`).join('')}
+      <div class="lg2 row"><div><i style="background:var(--s2)"></i><span>المطالبات</span></div><div><i style="background:var(--s1)"></i><span>المحكوم به</span></div></div></div>
   </div><div>
-    <div class="box"><div class="bt">👥 حسب الشخص <small>${perLbl[per]}</small></div><div class="tw"><table class="pt"><tr><th>الشخص</th><th>مفتوحة</th><th>أنجز</th><th>عاجلة</th><th>في الموعد</th><th>جلسات حضرها</th><th title="من عمود «عدد الجلسات» في الشيت، لكل قضايا المحامي منذ بدايتها">كل جلساته</th></tr>
-      ${team.map(t => { const o = open.filter(i => i.who === t), d = done.filter(i => i.who === t), u = o.filter(urg).length, n = ses.filter(x => x.who.includes(t)).length;
-        return `<tr><td><span class="who">${mini(t)}${esc(t)}${t === me() ? ' (أنا)' : ''}</span></td><td>${ar(o.length)}</td><td style="color:var(--g);font-weight:700">${ar(d.length)}</td><td>${u ? `<span class="chip r">${ar(u)}</span>` : '—'}</td><td>${pct(onTime(d))}</td><td style="font-weight:700">${ar(n)}</td><td style="color:var(--mute)">${nTot[t] ? ar(nTot[t]) : '—'}</td></tr>`; }).join('')}</table></div></div>
-    <div class="box"><div class="bt">⚖️ الجلسات</div>
-      ${sr('هذا الشهر', `<b class="big">${ar(thisM)}</b>`)}${sr('الشهر الجاي', `<b class="big">${ar(up.filter(g => g.d >= nf && g.d <= nt).length)}</b>`)}
-      ${sr('حُضرت في الفترة', `<b class="big">${ar(ses.length - miss.length)}</b>`)}
-      ${nAll ? sr('كل جلسات قضايانا <small style="color:var(--mute);font-weight:400">من عمود «عدد الجلسات»</small>', `<b class="big">${ar(nAll)}</b>`) : ''}
-      ${miss.length ? sr('<b style="color:var(--r)">ما حضرها أحد منّا</b>', `<b class="big" style="color:var(--r)">${ar(miss.length)}</b>`, 'background:var(--rbg)') + miss.slice(0, 5).map(o => `<button class="row1" data-act="calopen" data-v="${esc('ses:' + o.c + ':' + o.d)}"><span class="t"><b>القضية ${esc(o.c)}</b><small>${hLong(o.d)}هـ${o.struck ? ' · شُطبت الدعوى' : ''}</small></span><span class="cv" style="color:var(--mute)">‹</span></button>`).join('') : ''}
-      ${(() => { const mine = ses.filter(o => o.who.includes(me())); return `<button class="sr" data-act="sesmine"><span class="nm" style="width:auto;flex:1">جلساتك المحسوبة في الفترة</span><b class="big">${ar(mine.length)}</b><span class="cv" style="color:var(--mute)">${S.sesMine ? '⌃' : '⌄'}</span></button>`
-        + (S.sesMine ? (mine.length ? mine.slice(0, 30).map(o => `<button class="row1" data-act="calopen" data-v="${esc('ses:' + o.c + ':' + o.d)}"><span class="t"><b>القضية ${esc(o.c)}</b><small>${DAYN[P(o.d).getDay()]} ${hLong(o.d)}هـ${o.where ? ' · ' + esc(o.where) : ''}${o.src === 'copy' ? ' · من نسخة قديمة' : o.src === 'week' ? ' · من جرد الأسبوع' : o.src === 'dabt' ? ' · من الضبط' : o.src === 'hand' ? ' · سجّلتها يدويًا' : ''}</small></span></button>`).join('') : '<div class="meta" style="padding:8px 14px">ما فيه جلسات محسوبة لك في هذه الفترة.</div>') : ''); })()}
-      ${S.sesAdd ? `<div style="padding:10px 14px;border-top:1px solid var(--line);display:grid;gap:8px">
-          <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="sesd" type="date" value="${esc(S.sesAdd.d || T)}" max="${T}" style="flex:1;min-width:140px"><input id="sesc" inputmode="numeric" placeholder="رقم القضية" list="sescl" style="flex:1;min-width:140px" value="${esc(S.sesAdd.c || '')}"></div>
-          <datalist id="sescl">${[...new Set((S.sheet.cases || []).map(r => r.caseNo))].slice(0, 400).map(c => `<option value="${esc(c)}">`).join('')}</datalist>
-          <select id="sesw">${team.map(t => `<option ${t === me() ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
-          <div class="btns" style="margin:0"><button class="pri" data-act="sesaddsave">حفظ الجلسة</button><button data-act="sesadd" data-v="0">إلغاء</button></div>
-          <div class="meta">تقدر تسجّل كذا جلسة ورا بعض: يبقى التاريخ نفسه وتغيّر الرقم.</div></div>`
-        : `<button class="sr" data-act="sesadd" data-v="1" style="color:var(--navy);font-weight:700">＋ سجّل جلسة حضرتها وما انحسبت</button>`}
-      ${circ ? sr('أكثر دائرة في القادم', `<span class="chip n">${esc(circ[0])} · ${ar(circ[1])}</span>`) : ''}
-      ${Z.loading ? '<div class="meta" style="padding:8px 14px">⏳ قراءة الضبوط…</div>' : ''}</div>
-  </div></div>${note}`;
+    <div class="box"><div class="bt">📋 المرجع</div><div class="tw"><table class="pt"><tr><th>المحامي</th><th>القضايا</th><th>لصالح</th><th>ضد</th><th>قيد النظر</th><th>الكسب</th><th>الجلسات</th><th>المذكرات</th><th>مهام مفتوحة</th><th>أنجز الشهر</th></tr>
+      ${rows.map(([t, a]) => { const L = mine(t); return `<tr><td><button class="link who" data-act="statwho" data-v="${esc(t)}">${mini(t)}${esc(t)}</button></td><td style="font-weight:700">${ar(a.n)}</td><td style="color:var(--g)">${ar(a.st.w || 0)}</td><td style="color:var(--r)">${ar(a.st.l || 0)}</td><td>${ar((a.st.o || 0) + (a.st.ap || 0))}</td><td>${pct(pctOf(a.st.w || 0, (a.st.w || 0) + (a.st.l || 0)))}</td><td>${ar(a.ses)}</td><td>${ar(a.memo)}</td><td>${ar(open(L).length)}</td><td style="color:var(--g);font-weight:700">${ar(doneM(L).length)}</td></tr>`; }).join('')}
+      <tr><td><b>المجموع</b></td><td><b>${ar(tot.n)}</b></td><td><b>${ar(tot.st.w || 0)}</b></td><td><b>${ar(tot.st.l || 0)}</b></td><td><b>${ar((tot.st.o || 0) + (tot.st.ap || 0))}</b></td><td><b>${pct(pctOf(tot.st.w || 0, (tot.st.w || 0) + (tot.st.l || 0)))}</b></td><td><b>${ar(tot.ses)}</b></td><td><b>${ar(tot.memo)}</b></td><td><b>${ar(open(all).length)}</b></td><td><b>${ar(doneM(all).length)}</b></td></tr></table></div></div>
+    <div class="meta" style="margin:8px 16px">اضغط اسم أي محامٍ يطلع لك مرجعه كاملًا.</div>
+  </div></div>${src}`;
 }
-
 /* ───────── غرفة العمليات ─────────
    الوكلاء جلسات Claude مجدولة تكتب وتدقق؛ وحالتهم وما كتبوه يُحفظ عند سكربت الشيت (تبويب «غرفة العمليات»)
    والموقع يقرؤه من السكربت نفسه بسرّ التنبيهات. لا شيء يُعتمد إلا بضغطة المحامي */
@@ -1651,36 +1618,22 @@ function remHtml(it) {
 const slim = r => ({ tab: r.tab, caseNo: r.caseNo, memo: r.memo || '', lawyer: r.lawyer || '', court: r.court || '', ...(r.status ? { status: r.status } : {}), ...(r.link ? { link: r.link } : {}), ...(opp(r) ? { opp: opp(r) } : {}), _due: dueOf(r), _dueT: dueTimeOf(r), _src: dueSrc(r) });
 /* الجلسات القادمة لكل قضية فيها محامٍ، من عمود «تاريخ/موعد الجلسة» في تبويبات المحاكم.
    القضية تتكرّر بين «العام» وتبويب محكمتها، فتُجمع بالرقم والتاريخ، ويُفضَّل الصف الذي فيه الساعة */
-function sessionsFrom(rows, past) {
-  const m = new Map(), today = TODAY(), from = addD(today, -400);
+function sessionsFrom(rows) {
+  const m = new Map(), today = TODAY();
   for (const r of rows) {
     const d = pickDate(r._session) || pickDate(r.session);
-    if (!d || !r.lawyer || (past ? d >= today || d < from : d < today)) continue;
+    if (!d || d < today || !r.lawyer) continue;
     const t = timeFrom(r._session, r.session), k = r.caseNo + '|' + d, o = m.get(k);
     if (!o || (!o.t && t)) m.set(k, { caseNo: r.caseNo, lawyer: r.lawyer, court: r.court || '', circuit: r.circuit || '', opp: opp(r), d, t,
       ...Object.fromEntries(['type', 'last', 'req', 'status', 'link', 'session'].filter(f => r[f]).map(f => [f, r[f]])) });
   }
   return [...m.values()].sort((a, b) => (a.d + (a.t || '')).localeCompare(b.d + (b.t || '')));
 }
-// مجموع «عدد الجلسات» لكل محامٍ (القضية في أكثر من تبويب تُحسب مرةً بأكبر رقم). يُحفظ في الملخّص المشترك
-function sesTotals(rows) {
-  const by = new Map();
-  for (const r of rows) { const n = parseInt(String(r.nSes || '').replace(/[٠-٩]/g, c => AR.indexOf(c)), 10); if (!(n > 0)) continue; const o = by.get(r.caseNo); if (!o || n > o.n) by.set(r.caseNo, { n, w: matchTeam(r.lawyer) || r.lawyer || '' }); }
-  const t = {}; for (const { n, w } of by.values()) t[w] = (t[w] || 0) + n; return t;
-}
-// حالة القضايا لكل محامٍ: قيد النظر، حكم لصالح الحمادي، حكم ضده. القضية تُحسب مرة، من الصف الذي فيه محامٍ وحالة
-function statusTotals(rows) {
-  const by = new Map();
-  for (const r of rows) { const o = by.get(r.caseNo), sc = (r.lawyer ? 2 : 0) + (r.status ? 1 : 0); if (!o || sc > o.sc) by.set(r.caseNo, { sc, w: matchTeam(r.lawyer) || r.lawyer || '', st: r.status || '' }); }
-  const t = {};
-  for (const { w, st } of by.values()) { if (!w) continue; const k = /قيد النظر/.test(st) ? 'o' : /لصالح/.test(st) ? 'w' : /ضد/.test(st) ? 'l' : ''; if (!k) continue; (t[w] = t[w] || { o: 0, w: 0, l: 0 })[k]++; }
-  return t;
-}
 function saveSheetCache() {
-  const m = S.sheet.cases.filter(r => r.memo).map(slim), a = S.sheet.appeals.map(slim), ss = S.sheet.sessions || [], n = sesTotals(S.sheet.cases), st = statusTotals(S.sheet.cases);
-  const sig = JSON.stringify([m, a, ss, n, st]);
-  if (S.cfg.sheetCache && JSON.stringify([S.cfg.sheetCache.m, S.cfg.sheetCache.a, S.cfg.sheetCache.s || [], S.cfg.sheetCache.n || {}, S.cfg.sheetCache.st || {}]) === sig) return;
-  S.cfg.sheetCache = { at: Date.now(), m, a, s: ss, n, st }; S.sheet.mine = S.cfg.sheetCache.at;
+  const m = S.sheet.cases.filter(r => r.memo).map(slim), a = S.sheet.appeals.map(slim), ss = S.sheet.sessions || [], ag = caseAgg(S.sheet.cases);
+  const sig = JSON.stringify([m, a, ss, ag]);
+  if (S.cfg.sheetCache && JSON.stringify([S.cfg.sheetCache.m, S.cfg.sheetCache.a, S.cfg.sheetCache.s || [], S.cfg.sheetCache.ag || {}]) === sig) return;
+  S.cfg.sheetCache = { at: Date.now(), m, a, s: ss, ag }; S.sheet.mine = S.cfg.sheetCache.at;
   DB.saveCfg({ sheetCache: S.cfg.sheetCache });
 }
 /* الملخّص المشترك يُؤخذ متى كان أحدث مما عند الجهاز، لا في أول فتحة وحدها. كان الجهاز إذا قرأ الشيت مرةً
@@ -1691,7 +1644,7 @@ function hydrate() {
   if (!c || !c.at || c.at === sh.mine) return;
   if (c.at <= (sh.at ? +sh.at : sh.cachedAt || 0)) return;
   sh.cases = sh.at ? [...sh.cases.filter(r => !r.memo), ...(c.m || [])] : c.m || [];
-  sh.appeals = c.a || []; sh.sessions = c.s || []; sh.nTot = c.n;
+  sh.appeals = c.a || []; sh.sessions = c.s || [];
   if (sh.at) sh.at = new Date(c.at); else sh.cachedAt = c.at;
   if (S.open) renderSheet();
 }
@@ -1718,7 +1671,7 @@ function setup() {
   libSetup();
   webMark();
   opsMark();
-  weekSetup();
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'weekRun').forEach(t => ScriptApp.deleteTrigger(t));
 }
 
 function onSheetEdit(e) {
@@ -1778,7 +1731,7 @@ ${LIBCODE.toString().replace(/^function LIBCODE\(\) \{\n?/, '').replace(/\}\s*$/
    لا يُنفَّذ في الموقع أبدًا. يجمع نصوص المذكرات من درايف المكتب إلى جدولٍ في مجلد الحمادي،
    فلا تمرّ المذكرات بأي خادمٍ غير Google. والتحليل (أقسام، استشهادات، مذكرتنا أم الخصم) في الموقع */
 function LIBCODE() {
-// ── مكتبة المذكرات ── يجمع «مذكرة رد» و«مذكرة جوابية» والكليشات، والضبوط في تبويبها، في جدول «مكتبة الحمادي»
+// ── مكتبة المذكرات ── يجمع «مذكرة رد» و«مذكرة جوابية» والكليشات في جدول «مكتبة الحمادي»
 const LIB_KEY = 'hammadi_lib';
 const LIB_COLS = ['المعرّف', 'العنوان', 'النوع', 'آخر تعديل', 'المالك', 'الرابط', 'المجلد', 'داخل مجلد الحمادي', 'النص', 'الدورة'];
 
@@ -1800,14 +1753,6 @@ function doGet(e) {
   const p = (e && e.parameter) || {}, out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
   if (p.ops) return out(opsGet(p));
   if (p.k !== SECRET) return out({ ok: false, error: 'bad secret' });
-  // تبويبٌ من جدول المكتبة (الضبوط، الجلسات السابقة): الموقع يقرؤه بلا إذن قوقل
-  if (p.tab) {
-    const md = SpreadsheetApp.getActive().getDeveloperMetadata().filter(m => m.getKey() === LIB_KEY)[0];
-    const sh = md && SpreadsheetApp.openById(md.getValue()).getSheetByName(p.tab);
-    if (!sh) return out({ ok: true, rows: null });
-    const n = sh.getLastRow() - 1;
-    return out({ ok: true, rows: n > 0 ? sh.getRange(2, 1, n, 9).getDisplayValues() : [] });
-  }
   const rev = webRev();
   if (p.rev === rev) return out({ ok: true, rev: rev, same: true });
   const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone(), Z = Date.UTC(1899, 11, 30);
@@ -1846,7 +1791,7 @@ function libSheet() {
   return lib;
 }
 
-// يمرّ على المذكرات ثم على الضبوط: الجديد والمعدّل يُقرأ نصّه، والباقي كما هو. والدورة تتمّ على أكثر من تشغيل إن طالت
+// يمرّ على المذكرات: الجديد والمعدّل يُقرأ نصّه، والباقي كما هو. والدورة تتمّ على أكثر من تشغيل إن طالت
 function libRun() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(2000)) return;
@@ -1855,105 +1800,9 @@ function libRun() {
   try {
     const ss = SpreadsheetApp.getActive(), lib = libSheet();
     const root = DriveApp.getFileById(ss.getId()).getParents().next().getId();
-    // الضبوط في تبويبٍ وحدها: منها يعرف الموقع من حضر كل جلسة، ولا تختلط بالمذكرات في المكتبة
-    if (libSync(lib, 'مذكرات', libFind(), 'libPass', t0, root) && libSync(lib, 'ضبوط', dabtFind(), 'dabtPass', t0, root) && pastRun(lib, t0))
+    if (libSync(lib, 'مذكرات', libFind(), 'libPass', t0, root))
       ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'libRunMore').forEach(t => ScriptApp.deleteTrigger(t));
   } finally { lock.releaseLock(); }
-}
-// الشيت لا يحفظ إلا الجلسة القادمة، ونُسخه القديمة في درايف («نسخة من جدول قضايا الحمادي»…) تحفظ ما كان قادمًا يومها.
-// فتُجمع مواعيدها في تبويب «جلسات سابقة» مرةً لكل نسخة (وكلما تعدّلت)، ومعها الجدول الحالي في كل دورة
-function pastRun(lib, t0) {
-  const P = PropertiesService.getScriptProperties(), seen = JSON.parse(P.getProperty('pastSeen') || '{}');
-  const act = SpreadsheetApp.getActive(), tz = Session.getScriptTimeZone();
-  let sh = lib.getSheetByName('جلسات سابقة');
-  if (!sh) { sh = lib.insertSheet('جلسات سابقة'); sh.getRange(1, 1, 1, 6).setValues([['رقم القضية', 'تاريخ الجلسة', 'المحامي', 'المحكمة', 'الدائرة', 'من']]).setFontWeight('bold'); sh.setFrozenRows(1); }
-  const n = sh.getLastRow() - 1, have = new Set(n > 0 ? sh.getRange(2, 1, n, 2).getDisplayValues().map(r => r[0] + '|' + r[1]) : []), add = [];
-  const one = (ss, src) => ss.getSheets().forEach(s => {
-    const R = s.getDataRange(), disp = R.getDisplayValues(), raw = R.getValues();
-    const H = (disp[0] || []).map(h => String(h).replace(/[\u064B-\u0652\u0640]/g, '').trim()), f = re => H.findIndex(h => re.test(h));
-    const c = f(/رقم القضي/), l = f(/^(المحامي|المسؤول)/), d = f(/(تاريخ|موعد) الجلس/), co = f(/^المحكمة/), ci = f(/^الدائرة/);
-    if (c < 0 || d < 0) return;
-    for (let i = 1; i < disp.length; i++) {
-      const no = String(disp[i][c]).trim(), v = raw[i][d];
-      const ds = v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(disp[i][d]).trim();
-      if (!no || !ds || have.has(no + '|' + ds)) continue;
-      have.add(no + '|' + ds); add.push([no, ds, l >= 0 ? disp[i][l] : '', co >= 0 ? disp[i][co] : '', ci >= 0 ? disp[i][ci] : '', src]);
-    }
-  });
-  one(act, 'الجدول');
-  const it = DriveApp.searchFiles("title contains 'قضايا الحمادي' and mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false");
-  let done = true;
-  while (it.hasNext()) {
-    const fl = it.next(), id = fl.getId(), v = String(fl.getLastUpdated().getTime());
-    if (id === act.getId() || seen[id] === v) continue;
-    if (Date.now() - t0 > 4.5 * 60e3) { done = false; break; }
-    try { one(SpreadsheetApp.openById(id), fl.getName()); seen[id] = v; } catch (e) { console.warn('نسخة ما انقرت: ' + fl.getName() + ' ' + e); seen[id] = v; }
-  }
-  if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, 6).setValues(add);
-  P.setProperty('pastSeen', JSON.stringify(seen));
-  return done;
-}
-// ── جرد الأسبوع ── كل سبت تُسجَّل جلسات الأحد إلى الخميس من الشيت، ثم كل صباح يُحدَّث ما لم يأتِ يومه بعد:
-// ما مضى يومه يبقى (انعقدت)، وما تأجّل قبل يومه يُمحى. ويوم السبت يصل كل محامٍ عدد جلساته في أسبوعه
-function weekSetup() {
-  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'weekRun').forEach(t => ScriptApp.deleteTrigger(t));
-  ScriptApp.newTrigger('weekRun').timeBased().everyDays(1).atHour(6).create();
-  weekRun();
-}
-// الهجري إلى الميلادي من تبويب «تقويم_أم_القرى» في الشيت نفسه (بداية كل شهر)
-function hijriMap(ss, tz) {
-  const sh = ss.getSheetByName('تقويم_أم_القرى'), m = {};
-  if (!sh) return m;
-  for (const r of sh.getDataRange().getValues().slice(1)) { const y = +r[0], mo = +r[1], st = r[4]; if (y && mo && st) m[y + '-' + mo] = st instanceof Date ? Utilities.formatDate(st, tz, 'yyyy-MM-dd') : String(st).slice(0, 10); }
-  return m;
-}
-function toIso(v, disp, H, tz) {
-  if (v instanceof Date) return Utilities.formatDate(v, tz, 'yyyy-MM-dd');
-  const s = String(disp || '').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c));
-  let m = s.match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/), y, mo, d;
-  if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; if (mo > 12 && d <= 12) { const t = mo; mo = d; d = t; } }
-  else if ((m = s.match(/(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/))) { y = +m[3]; mo = +m[2]; d = +m[1]; }
-  else return '';
-  if (y > 1900) return y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + d).slice(-2);
-  const st = H[y + '-' + mo]; if (!st) return '';
-  const t = new Date(st + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + d - 1); return t.toISOString().slice(0, 10);
-}
-function weekRun() {
-  const ss = SpreadsheetApp.getActive(), tz = Session.getScriptTimeZone(), H = hijriMap(ss, tz), lib = libSheet(), now = new Date();
-  const today = Utilities.formatDate(now, tz, 'yyyy-MM-dd'), dw = +Utilities.formatDate(now, tz, 'u') % 7; // الأحد ٠ … السبت ٦
-  const plus = (iso, k) => { const t = new Date(iso + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + k); return t.toISOString().slice(0, 10); };
-  const start = dw === 6 ? plus(today, 1) : plus(today, -dw), end = plus(start, 4), from = start > today ? start : today;
-  let sh = lib.getSheetByName('جلسات الأسبوع');
-  if (!sh) { sh = lib.insertSheet('جلسات الأسبوع'); sh.getRange(1, 1, 1, 7).setValues([['رقم القضية', 'التاريخ', 'المحامي', 'المحكمة', 'الدائرة', 'الوقت', 'سُجّلت']]).setFontWeight('bold'); sh.setFrozenRows(1); }
-  sh.getRange('A:G').setNumberFormat('@'); // نصًّا: لا يقلب التاريخ ولا الرقم
-  const n0 = sh.getLastRow() - 1, old = n0 > 0 ? sh.getRange(2, 1, n0, 7).getDisplayValues() : [];
-  const keep = old.filter(r => r[1] && r[1] < from), seen = new Set(keep.map(r => r[0] + '|' + r[1])), fresh = [];
-  ss.getSheets().forEach(s => {
-    if (SKIP.test(s.getName())) return;
-    const R = s.getDataRange(), disp = R.getDisplayValues(), raw = R.getValues();
-    const Hd = (disp[0] || []).map(h => String(h).replace(/[ً-ْـ]/g, '').trim()), f = re => Hd.findIndex(h => re.test(h));
-    const c = f(/رقم القضي/), l = f(/^(المحامي|المسؤول)/), d = f(/(تاريخ|موعد) الجلس/), co = f(/^المحكمة/), ci = f(/^الدائرة/);
-    if (c < 0 || d < 0) return;
-    for (let i = 1; i < disp.length; i++) {
-      const no = String(disp[i][c]).trim(), iso = no && toIso(raw[i][d], disp[i][d], H, tz);
-      if (!iso || iso < from || iso > end || seen.has(no + '|' + iso)) continue;
-      const tm = (String(disp[i][d]).match(/\d{1,2}:\d{2}(:\d{2})?\s*[صم]?/) || [''])[0];
-      seen.add(no + '|' + iso); fresh.push([no, iso, l >= 0 ? String(disp[i][l]).trim() : '', co >= 0 ? disp[i][co] : '', ci >= 0 ? disp[i][ci] : '', tm, today]);
-    }
-  });
-  if (n0 > 0) sh.getRange(2, 1, n0, 7).clearContent();
-  const all = keep.concat(fresh);
-  if (all.length) sh.getRange(2, 1, all.length, 7).setValues(all);
-  const P = PropertiesService.getScriptProperties();
-  if (dw === 6 && P.getProperty('weekSent') !== start) {
-    const DN = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'], by = {};
-    for (const r of fresh) if (r[2]) (by[r[2]] = by[r[2]] || []).push(r[1]);
-    for (const [who, ds] of Object.entries(by)) {
-      const per = DN.map((n, k) => [n, ds.filter(x => x === plus(start, k)).length]).filter(x => x[1]).map(x => x[0] + ' ' + x[1]).join(' · ');
-      send(who, '📅 جلساتك هذا الأسبوع: ' + ds.length, per, 'm', 'week:' + start);
-    }
-    P.setProperty('weekSent', start);
-  }
 }
 // ── غرفة العمليات ── السكربت يجمع العمل من الشيت ومجلدات القضايا، والوكلاء (جلسات Claude مجدولة) يسألونه
 // ويكتبون له، فيحفظ المسودة Google Doc في مجلد القضية وينتظر اعتماد المحامي. ولا يُرسل شيءٌ لمحكمةٍ ولا لخصم.
@@ -2188,14 +2037,6 @@ function libFind() {
   return [...out.values()];
 }
 
-// كل ملفٍ عنوانه «ضبط»: ضبوط الجلسات المنزّلة من ناجز
-function dabtFind() {
-  const types = "(mimeType = 'application/vnd.google-apps.document' or mimeType = 'application/pdf')";
-  const out = new Map(), it = DriveApp.searchFiles("title contains 'ضبط' and trashed = false and " + types);
-  while (it.hasNext()) { const f = it.next(); out.set(f.getId(), f); }
-  return [...out.values()];
-}
-
 // هل الملف داخل مجلد الحمادي (ولو بعد عدة مستويات)؟ يُحفظ جواب كل مجلدٍ بعد أن يُعرف فعلًا،
 // لا قبله (حفظه «لا» مؤقتًا أثناء البحث كان يجعل بقية ملفات المجلد نفسه تبدو خارجه)
 function libInRoot(f, root, cache) {
@@ -2267,6 +2108,10 @@ function hookHtml() {
     <div class="btns"><button class="pri" data-act="hookcopy">📋 نسخ السكربت</button></div>
     <div class="btns">${S.cfg.hookOn ? '<button data-act="hookon" data-v="0">✓ السكربت شغّال — إيقاف الاعتماد عليه</button>' : '<button class="ok" data-act="hookon" data-v="1">وصلني «✓ سكربت الشيت مربوط»</button>'}</div>
     <div class="meta">${S.cfg.hookOn ? 'الشيت يبلغ لحظيًا، والموقع يسجّل بلا تكرار.' : 'حتى تضغطه، يبقى الموقع يبلغ بنفسه لما يقرأ الشيت.'}</div>
+    ${(() => { // رقم آخر تعديلٍ التقطه السكربت (يصل مع قراءة الشيت منه): إن لم يتحرك بعد تعديلٍ في الشيت فالسكربت متوقف
+      const ms = +String(S.sheet.rev || '').split('|')[0];
+      if (!S.cfg.webUrl || !S.sheet.rev) return '';
+      return `<div class="kv" style="padding:10px 12px;font-size:13.5px">${ms ? `🩺 آخر تعديل التقطه السكربت: <b>${esc(hijri(iso(new Date(ms))))} ${esc(hm12(new Date(ms).toTimeString().slice(0, 5)))}</b>. عدّل خلية في الشيت، وبعد دقيقة لازم يتغيّر هذا الوقت؛ إن ما تغيّر فالسكربت متوقف: افتح Apps Script وشغّل <b>setup</b> ووافق على الأذونات.` : '🩺 السكربت ما التقط أي تعديل بعد. عدّل خلية في الشيت؛ إن ما تغيّر هذا خلال دقيقة فشغّل <b>setup</b> ووافق على الأذونات.'}</div>`; })()}
     <label>الشيت يوصل الموقع بلا «تحديث»</label>
     ${S.cfg.webUrl ? `<div class="kv" style="padding:10px 12px;font-size:13.5px">${S.sheet.webErr ? `⚠️ السكربت ما ردّ: ${esc(S.sheet.webErr)}. تأكد أن النشر «Anyone» وأنه آخر نسخة.` : '✓ مربوط: أي تعديل في الشيت يظهر هنا خلال دقيقة، بلا إذن قوقل.'}</div>` : ''}
     <div class="kv" style="padding:10px 12px;font-size:13.5px;line-height:1.9">
@@ -2311,8 +2156,7 @@ function caseHtml(c) {
   ${ses.length ? `<label>الجلسات القادمة</label><div class="kv">${ses.map(g => `<div><dt>⚖️ ${DAYN[P(g.d).getDay()]} ${hLong(g.d)}هـ<small style="display:block;color:var(--mute);font-weight:400">${gLong(g.d)}م</small></dt><dd>${g.t ? hm12(g.t) : 'الساعة غير مكتوبة'}</dd></div>`).join('')}</div>` : ''}
   ${/* رقم القضية في الشيت إن كان مربوطًا بمجلده فُتح المجلد، وإلا بحثٌ في درايف برقمها */''}<a class="drive" href="${esc(link || 'https://drive.google.com/drive/search?q=' + encodeURIComponent(c))}" target="_blank" rel="noopener">📁 ${link ? 'فتح مجلد القضية في درايف' : 'البحث عن مجلد القضية في درايف'}</a>
   ${kv.length ? `<dl class="kv">${kv.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>` : ''}
-  ${!kv.length ? '<div class="meta" style="margin-top:10px">تفاصيلها تظهر بعد «تحديث».</div>' : ''}
-  ${(past => past.length ? `<label>الجلسات الماضية ومن حضرها</label><div class="kv">${past.map(o => `<div><dt>${hLong(o.d)}هـ<small style="display:block;color:var(--mute);font-weight:400">${gLong(o.d)}م${o.src === 'dabt' ? ' · من الضبط' : o.src === 'copy' ? ' · من نسخة قديمة للجدول' : o.src === 'week' ? ' · من جرد الأسبوع' : ''}</small></dt><dd><select class="seswho" data-k="${esc(sesKey(o.c, o.d))}"><option value="">ما حضر أحد</option>${(S.cfg.team || []).map(t => `<option ${o.who.includes(t) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></dd></div>`).join('')}</div>` : '')(pastSessions().filter(o => o.c === c).slice(0, 8))}`;
+  ${!kv.length ? '<div class="meta" style="margin-top:10px">تفاصيلها تظهر بعد «تحديث».</div>' : ''}`;
 }
 
 /* ───────── تقويم الجوال (اشتراك) ─────────
@@ -2427,7 +2271,7 @@ document.addEventListener('click', async e => {
     case 'nav': S.navSheet = S.navSheet === v ? '' : v; return render();
     case 'navclose': S.navSheet = ''; return render();
     case 'homeday': S.homeDay = v; return render();
-    case 'statper': S.statPer = v; return render();
+    case 'statwho': S.statWho = v; return render();
     case 'opsload': S.ops.err = ''; return loadOps();
     case 'opsok': { t.disabled = true; try { await DB.ops('approve', { key: v }); toast('✓ اعتُمدت'); } catch (e2) { toast('ما زبط: ' + e2.message, true); } return loadOps(true); }
     case 'opsredo': {
@@ -2438,20 +2282,6 @@ document.addEventListener('click', async e => {
     }
     case 'opsrule': { const x = document.getElementById('opsrule'), text = (x.value || '').trim(); if (!text) return toast('اكتب القاعدة', true); t.disabled = true; try { await DB.ops('rule', { text, who: me() }); toast('✓ انحفظت — يلتزم فيها الوكلاء من المسودة الجاية'); } catch (e2) { toast('ما زبط: ' + e2.message, true); } return loadOps(true); }
     case 'opsunrule': { if (!confirm('تحذف هذه القاعدة من ذاكرة الوكلاء؟')) return; try { await DB.ops('unrule', { text: v }); toast('✓ انحذفت'); } catch (e2) { toast('ما زبط: ' + e2.message, true); } return loadOps(true); }
-    case 'sesmine': S.sesMine = !S.sesMine; return render();
-    case 'sesadd': S.sesAdd = v === '1' ? { d: TODAY() } : null; return render();
-    // جلسةٌ فاتت الموقع (قبل السجل، ولا ضبط لها): تُضاف للسجل المشترك بمن حضرها، فتُحسب للفريق كله
-    case 'sesaddsave': {
-      const d = document.getElementById('sesd').value, c = (document.getElementById('sesc').value || '').replace(/[٠-٩]/g, x => AR.indexOf(x)).replace(/\D/g, ''), w = document.getElementById('sesw').value;
-      if (!d || d > TODAY()) return toast('اختر تاريخ الجلسة (اليوم أو قبله)', true);
-      if (c.length < 5) return toast('اكتب رقم القضية', true);
-      const k = sesKey(c, d), r = (S.sheet.cases || []).find(x => x.caseNo === c), where = r ? [r.court, r.circuit && 'ج' + r.circuit].filter(Boolean).join(' · ') : '';
-      const v2 = [w, '', where, 'hand'].join('|');
-      S.cfg.sesLog = { ...(S.cfg.sesLog || {}), [k]: v2 }; S.cfg.sesWho = { ...(S.cfg.sesWho || {}), [k]: w };
-      DB.saveCfg({ sesLog: { [k]: v2 }, sesWho: { [k]: w } });
-      S.sesAdd = { d }; toast('✓ انحسبت الجلسة — ' + w); return render();
-    }
-    case 'dabtload': S.dabt.err = ''; return loadDabt(true);
     case 'view': S.view = v; S.ddOpen = false; S.navSheet = ''; try { localStorage.setItem('hammadi.view', v); } catch (e2) { } scrollTo(0, 0); return render();
     case 'sec': S.view = 'sec'; S.tab = v; S.seg = 'mine'; S.archN = 30; S.ddOpen = false; S.navSheet = ''; try { localStorage.setItem('hammadi.view', 'sec'); localStorage.setItem('hammadi.tab', v); } catch (e2) { } render(); const h = document.querySelector('.h1'); if (h) scrollTo({ top: h.getBoundingClientRect().top + scrollY - (document.querySelector('.top')?.offsetHeight || 0) - 8, behavior: 'smooth' }); return;
     case 'teamtog': S.teamOpen[v] = !S.teamOpen[v]; return render();
@@ -2632,12 +2462,6 @@ document.addEventListener('click', async e => {
     case 'iam': { const m = { ...(S.cfg.members || {}) }; delete m[ek(S.user.email)]; S.cfg.members = m; DB.saveCfg({ members: { [ek(S.user.email)]: null } }); S.open = null; document.querySelector('.sheet')?.remove(); return render(); }
   }
 });
-// تصحيح من حضر الجلسة: من نافذة القضية، ويُحفظ للفريق كله
-document.addEventListener('change', e => {
-  if (!e.target.classList?.contains('seswho')) return;
-  const k = e.target.dataset.k, v = e.target.value;
-  S.cfg.sesWho = { ...(S.cfg.sesWho || {}), [k]: v }; DB.saveCfg({ sesWho: { [k]: v } }); toast('✓ انحفظ من حضر');
-});
 document.addEventListener('change', e => { if (['remk', 'remat'].includes(e.target.id) && S.open?.type === 'task') S.draft = { ...(S.draft.k === S.open.k ? S.draft : { k: S.open.k }), [e.target.id]: e.target.value }; if (e.target.id === 'remk') { const a = document.getElementById('remat'); if (a) a.style.display = e.target.value === 'at' ? '' : 'none'; } });
 // اللصق من وورد أو مستندات Google: العريض والمسطّر يبقيان (**…** و__…__)، وكل فقرةٍ سطر
 document.addEventListener('paste', e => {
@@ -2701,7 +2525,6 @@ async function loadSheet(interactive, quiet) {
     Object.assign(S.sheet, ingest(tabs), { at: new Date(), err: '', cachedAt: null });
     S.sheet.sessions = sessionsFrom(S.sheet.cases);
     saveSheetCache();
-    logSessions();
     if (S.open) renderSheet();
     syncPush();
   } catch (e) { console.error(e); S.sheet.err = e.message || String(e); }
@@ -2730,12 +2553,11 @@ async function initDB() {
       saveTask: (k, d) => { D.tasks[k] = d; save(); },
       patchTask: (k, p, entry) => { D.tasks[k] = applyPatch(D.tasks[k] || {}, p, entry); save(); },
       // ?demo&nosheet: كأن إذن الشيت انتهى، لفحص العرض من الملخّص المحفوظ؛ و&libexpired كأن إذن درايف انتهى في المكتبة
-      readDabt: async (id, i, tab) => { await new Promise(r => setTimeout(r, 150)); return { rows: tab === 'جلسات سابقة' ? demoPast() : demoDabt() }; },
       ops: async (op, x) => { await new Promise(r => setTimeout(r, 150)); const D = demoOps(); D.rules = D.rules || [];
         if (op === 'rule') D.rules.push([x.text, x.who, TODAY(), '']); else if (op === 'unrule') D.rules = D.rules.filter(r => r[0] !== x.text); else if (op === 'redo' && x.keep) D.rules.push([x.note, x.who, TODAY(), (D.jobs.find(r => r[0] === x.key) || [])[2] || '']);
         if (op === 'rule' || op === 'unrule') localStorage.setItem('hammadi.demoops', JSON.stringify(D));
         if (op !== 'state' && op !== 'rule' && op !== 'unrule') { const j = D.jobs.find(r => r[0] === x.key); if (j) { j[6] = op === 'approve' ? 'معتمدة' : 'أعيدت'; if (op === 'redo') j[8] = 'المحامي: ' + (x.note || ''); } localStorage.setItem('hammadi.demoops', JSON.stringify(D)); } return { ok: true, ...D }; },
-      readWeb: async (u, k, rev, tab) => { await new Promise(r => setTimeout(r, 120)); if (tab) return { ok: true, rows: tab === 'جلسات سابقة' ? demoPast() : demoDabt() }; const R = 'demo|' + TODAY(); return rev === R ? { ok: true, rev: R, same: true } : { ok: true, rev: R, tabs: demoSheet().map(([t, rows]) => [t, rows, [], []]) }; },
+      readWeb: async (u, k, rev) => { await new Promise(r => setTimeout(r, 120)); const R = 'demo|' + TODAY(); return rev === R ? { ok: true, rev: R, same: true } : { ok: true, rev: R, tabs: demoSheet().map(([t, rows]) => [t, rows, [], []]) }; },
       readLib: async () => { await new Promise(r => setTimeout(r, 200)); if (/nolib/.test(location.search)) return null; if (/libexpired/.test(location.search)) throw new Error('إذن قراءة درايف انتهى'); return { rows: demoMemos() }; },
       readSheet: async () => { await new Promise(r => setTimeout(r, 250)); if (/nosheet/.test(location.search)) return null; return demoSheet().map(([t, rows]) => [t, rows, [], rows.map(r => r[0] === '4870000107' ? 'https://drive.google.com/drive/folders/demo-4870000107' : '')]); },
     };
@@ -2867,30 +2689,16 @@ async function initDB() {
       try { const r = await fetch(`${S.cfg.webUrl}?${q}`, { signal: c.signal }); const j = await r.json(); if (!j.ok) throw new Error(j.error === 'bad op' ? 'السكربت قديم — الصق النسخة الجديدة' : j.error || 'رفض السكربت'); return j; }
       finally { clearTimeout(to); }
     },
-    async readWeb(url, secret, rev, tab) {
+    async readWeb(url, secret, rev) {
       const c = new AbortController(), to = setTimeout(() => c.abort(), 40000);
       try {
-        const r = await fetch(`${url}?k=${encodeURIComponent(secret)}&rev=${encodeURIComponent(rev || '')}${tab ? '&tab=' + encodeURIComponent(tab) : ''}`, { signal: c.signal });
+        const r = await fetch(`${url}?k=${encodeURIComponent(secret)}&rev=${encodeURIComponent(rev || '')}`, { signal: c.signal });
         const j = await r.json(); if (!j.ok) throw new Error(j.error || 'رفض السكربت');
         return j;
       } finally { clearTimeout(to); }
     },
-    // تبويب «ضبوط» في جدول المكتبة (تضيفه نسخة السكربت الجديدة). غيابه ليس خطأ: لا ضبوط بعد
-    async readDabt(id, interactive, tab = 'ضبوط') {
-      let t = token();
-      if (!t && interactive) { const c = await popup(() => A.reauthenticateWithPopup(auth.currentUser, prov())); t = c && c.accessToken; }
-      if (!t) throw new Error('إذن قراءة درايف انتهى');
-      const get = async u => { const r = await fetch(u, { headers: { Authorization: 'Bearer ' + t } }); if (r.status === 401) { localStorage.removeItem(TK); throw new Error('انتهت الجلسة'); } if (r.status === 400) return null; if (!r.ok) throw new Error('ما وصلت لجدول المكتبة (' + r.status + ')'); return r.json(); };
-      const meta = await get(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}?fields=developerMetadata(metadataKey,metadataValue)`);
-      const lib = ((meta || {}).developerMetadata || []).find(m => m.metadataKey === 'hammadi_lib');
-      if (!lib) return null;
-      const v = await get(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(lib.metadataValue)}/values/${encodeURIComponent(`'${tab}'!A2:I`)}`);
-      return v ? { rows: v.values || [] } : null;
-    },
   };
 }
-// ضبوطٌ مختلَقة بشكل تبويب «ضبوط»: [المعرّف، العنوان، النوع، آخر تعديل، المالك، الرابط، المجلد، داخل المجلد، النص]
-// جلساتٌ ماضية مختلَقة بشكل تبويب «جلسات سابقة»: [رقم القضية، التاريخ، المحامي، المحكمة، الدائرة، من]
 // غرفة عمليات مختلَقة: [المفتاح، النوع، القضية، المحامي، المهمة، المهلة، الحالة، المسودة، ملاحظات المدقق، آخر تحديث]
 function demoOps() {
   try { const o = JSON.parse(localStorage.getItem('hammadi.demoops')); if (o) return o; } catch (e) { }
@@ -2903,17 +2711,6 @@ function demoOps() {
     rules: [['لا نذكر اسم الطبيب المعالج في مذكرات المطالبات المالية', 'القاسم', addD(TODAY(), -3), '4870000099']],
     agents: { manager: { state: 'خلص', note: 'أرسل ملخص اليوم لأربعة محامين', at: iso(new Date()) + ' 07:14' }, writer: { state: 'يعمل', note: 'يكتب «مذكرة رد» للقضية 4870000102', at }, auditor: { state: 'خلص', note: 'دقّق مسودتين: واحدة سليمة، وواحدة فيها ملاحظتان', at }, appeal: { state: 'ينتظر', note: 'لائحة اعتراض للقضية 4870000105 في الدور', at } },
     briefs: { 'القاسم': { text: 'عندك مسودة «مذكرة جوابية» للقضية 4870000103 فيها ملاحظتان من المدقق، ومهلتها بعد يومين.\nولائحة اعتراض للقضية 4870000105 يجهّزها وكيل الاستئناف.', at: iso(new Date()) + ' 07:14' } } };
-}
-function demoPast() {
-  const d = k => iso(new Date(Date.now() - k * 864e5));
-  return [['4870000201', d(3), 'القاسم', 'العامة', '12', 'نسخة'], ['4870000202', d(5), 'الاحيدب', 'العامة', '3', 'نسخة'], ['4870000203', d(40), 'الشلعان', 'التجارية', '7', 'نسخة'],
-    ['4870000204', d(70), 'القاسم', 'العامة', '12', 'نسخة'], ['4870000205', d(120), 'باوزير', 'العمالية', '2', 'نسخة'], ['4870000201', d(3), 'القاسم', 'العامة', '12', 'نسخة أخرى']];
-}
-function demoDabt() {
-  const P2 = 'application/pdf', t = (d, c, who) => `تاريخ الجلسة: ${d} رقم القضية: ${c}\nتاريخ الجلسة: ${d}\n` + (who ? `الاسم ${who} الصفة محامي التوقيع` : 'قررت شطب الدعوى');
-  return [['dz1', 'ضبط تجريبي 1', P2, '1', '', '', '', '1', t('02/06/1448', '4870000101', 'القاسم')], ['dz2', 'ضبط تجريبي 2', P2, '1', '', '', '', '1', t('20/05/1448', '4870000102', 'الأحيدب')],
-    ['dz3', 'ضبط تجريبي 3', P2, '1', '', '', '', '1', t('11/05/1448', '4870000103', 'الشلعان')], ['dz4', 'ضبط تجريبي 4', P2, '1', '', '', '', '1', t('03/06/1448', '4870000104', '')],
-    ['dz5', 'ضبط تجريبي 5', P2, '1', '', '', '', '1', t('25/04/1448', '4870000105', 'القاسم')], ['dz6', 'ضبط تجريبي 6', P2, '1', '', '', '', '1', t('07/06/1448', '4870000106', 'باوزير')]];
 }
 // الشيت التجريبي بعناوين الشيت الحقيقي نفسها، وبأسماءٍ وأرقامٍ مختلَقة
 // مذكراتٌ مختلَقة بشكل جدول المكتبة نفسه: [المعرّف، العنوان، النوع، آخر تعديل، المالك، الرابط، المجلد، داخل المجلد، النص]
@@ -2986,6 +2783,10 @@ function demoSheet() {
       row('4870000108', 'الشلعان', 'العامة', 'شركة الندى (تجريبي)', 'أجرة أعمال', 5, 'تنفيذ', 'تنفيذ الحكم', 'حكم لصالح الحمادي'),
       row('4870000109', 'القاسم', 'العامة', 'مؤسسة الأمل (تجريبي)', 'مقاولة', 7, 'دراسة', 'دراسة القضية', 'قيد النظر'),
     ]],
+    // قضايا منتهية مختلَقة لعرض الإحصائيات: حالاتٌ ومبالغ وجلساتٌ ومذكرات بتوزيعٍ ثابت (لا عشوائي بين فتحة وأخرى)
+    ['الإدارية', [H, ...(() => { let x = 7; const rnd = n => (x = (x * 48271) % 2147483647) % n, L = ['الاحيدب', 'الشلعان', 'القاسم', 'باوزير'], ST = ['حكم لصالح الحمادي', 'حكم لصالح الحمادي', 'تم التنازل', 'حكم ضد الحمادي', 'قيد النظر', 'صلح', 'قيد النظر عند الاستئناف'], CO = ['العامة', 'العامة', 'العامة', 'الإدارية', 'العمالية', 'التجارية'];
+      return Array.from({ length: 96 }, (_, i) => { const c = String(4870000300 + i), claim = 20000 + rnd(900) * 1000, st = ST[rnd(ST.length)], r = row(c, L[rnd(i % 5 ? 4 : 3)], CO[rnd(CO.length)], 'خصم تجريبي ' + (i + 1), 'أجرة أعمال', 0, '', '', st);
+        r[8] = 'SAR' + claim.toLocaleString('en'); r[9] = /لصالح/.test(st) ? 'SAR' + Math.round(claim * (0.6 + rnd(40) / 100)).toLocaleString('en') : ''; r[13] = String(1 + rnd(5)); r[14] = String(1 + rnd(3)); return r; }); })()]],
     ['لوائح الاستئناف', [['رقم القضية', 'العمود 2', 'العمود 3', 'المسؤول', 'العمود 5', 'العمود 6', 'العمود 7', 'العمود 8', 'العمود 9', 'العمود 10', 'العمود 11', 'تارريخ انتهاء', 'العمود 13', 'العمود 14', 'العمود 15', 'ملاحظة', 'العمود 17', 'المتبقي', 'عداد المهلة', 'حالة القضية', 'التقرير المالي'],
       ['4870000201', '', '1447', 'الاحيدب', 'العامة', '13', 'الحمادي', 'شركة الهدى (تجريبي)', '', '', 'أجرة أعمال', '', '', '', '', 'صدر الحكم ضد الحمادي', '', '2', T(2), 'حكم ضد الحمادي', ''],
       ['4870000202', '', '1448', 'الشلعان', 'العامة', '50', 'الحمادي', 'مؤسسة الرواد (تجريبي)', '', '', 'مقاولة', '', '', '', '', 'حكمت الدائرة برد الدعوى', '', '6', T(6), 'حكم ضد الحمادي', ''],
