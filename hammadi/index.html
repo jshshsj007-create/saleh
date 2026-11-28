@@ -959,6 +959,9 @@ function opsHtml() {
     <div class="box q">${work.length ? work.map(row).join('') : '<div class="meta" style="padding:12px 14px">ما فيه مذكرة رد ولا لائحة تنتظر الوكلاء.</div>'}</div>
     ${doneL.length ? `<div class="bh" style="margin:14px 16px 6px">اعتُمدت مؤخرًا</div><div class="box q">${doneL.map(row).join('')}</div>` : ''}
   </div><div>
+    <div class="bh" style="margin:14px 16px 6px">ذاكرة الوكلاء <small style="font-weight:400;color:var(--mute)">قواعد يقرؤها الكاتب والمدقق قبل كل مسودة</small></div>
+    <div class="box q">${(D.rules || []).map(r => `<div class="row1" style="cursor:default"><span class="t"><b style="font-weight:600;white-space:pre-line">${esc(r[0])}</b><small>${esc([r[1], r[2] && hijri(r[2]), r[3] && 'من ملاحظة على القضية ' + r[3]].filter(Boolean).join(' · '))}</small></span><span class="qa"><button data-act="opsunrule" data-v="${esc(r[0])}" aria-label="حذف">✕</button></span></div>`).join('') || '<div class="meta" style="padding:10px 14px">ما فيه قواعد بعد. كل ملاحظة تعطيها عند «إعادة» تقدر تحفظها هنا.</div>'}
+      <div style="display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)"><input id="opsrule" placeholder="مثال: لا نذكر اسم الطبيب المعالج في مذكرات المطالبات" style="flex:1"><button class="pri sm" data-act="opsrule">حفظ</button></div></div>
     <div class="bh" style="margin:14px 16px 6px">الوكلاء</div><div class="ops">${ag}</div>
     <div class="meta" style="margin:10px 16px">يشتغلون من الأحد للخميس كل ساعتين من ٧ الصبح. المسودات تنحفظ في مجلد القضية، وما يطلع شي لمحكمة ولا لخصم.</div>
   </div></div>`;
@@ -2036,13 +2039,20 @@ function opsExamples(kind) {
   return sh.getRange(2, 1, sh.getLastRow() - 1, 9).getValues().filter(r => re.test(r[1]) && String(r[7]) === '1' && String(r[8]).length > 1500)
     .sort((a, b) => +b[3] - +a[3]).slice(0, 2).map(r => ({ name: String(r[1]), text: String(r[8]).slice(0, 12000) }));
 }
+// ذاكرة الوكلاء: كل ملاحظةٍ يعطيها المحامي تُحفظ قاعدةً دائمة، يقرؤها الكاتب والمدقق قبل كل مسودة فلا يتكرر الخطأ
+function opsRules() {
+  const lib = libSheet(); let sh = lib.getSheetByName('قواعد الوكلاء');
+  if (!sh) { sh = lib.insertSheet('قواعد الوكلاء'); sh.getRange(1, 1, 1, 4).setValues([['القاعدة', 'من', 'التاريخ', 'القضية']]).setFontWeight('bold'); sh.setFrozenRows(1); sh.getRange('A:D').setNumberFormat('@'); }
+  return sh;
+}
+const opsRuleList = () => { const sh = opsRules(), n = sh.getLastRow() - 1; return n > 0 ? sh.getRange(2, 1, n, 4).getDisplayValues().filter(r => r[0].trim()) : []; };
 function opsGet(p) {
   const agent = p.k === opsKey(), lawyer = p.k === SECRET;
   if (!agent && !lawyer) return { ok: false, error: 'bad key' };
   const P = PropertiesService.getScriptProperties(), J = k => JSON.parse(P.getProperty(k) || '{}');
   if (p.ops === 'state') {
     const sh = opsSheet(), n = sh.getLastRow() - 1;
-    return { ok: true, jobs: n > 0 ? sh.getRange(2, 1, n, 10).getDisplayValues() : [], agents: J('agents'), briefs: J('briefs') };
+    return { ok: true, jobs: n > 0 ? sh.getRange(2, 1, n, 10).getDisplayValues() : [], agents: J('agents'), briefs: J('briefs'), rules: opsRuleList() };
   }
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
@@ -2056,13 +2066,16 @@ function opsGet(p) {
         out.push({ key: j.key, kind: j.kind, caseNo: j.no, lawyer: j.law, task: j.task, deadline: j.dl, card: j.card, redo: r[6] === 'أعيدت' ? r[8] : '', files: opsFolder(j.folder), examples: opsExamples(j.kind) });
         r[6] = 'قيد الكتابة'; r[9] = opsNow(); opsRow(o, r[0]).save();
       }
-      return { ok: true, jobs: out, today: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'), open: o.rows.filter(r => !/انتهت|معتمدة/.test(r[6])).map(r => ({ key: r[0], caseNo: r[2], lawyer: r[3], task: r[4], deadline: r[5], state: r[6] })) };
+      return { ok: true, jobs: out, rules: opsRuleList().map(r => r[0] + (r[3] ? ' (من ملاحظة على القضية ' + r[3] + ')' : '')), today: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'), open: o.rows.filter(r => !/انتهت|معتمدة/.test(r[6])).map(r => ({ key: r[0], caseNo: r[2], lawyer: r[3], task: r[4], deadline: r[5], state: r[6] })) };
     }
     if ((p.ops === 'approve' || p.ops === 'redo') && lawyer) {
       const o = opsSync(opsScan()), x = opsRow(o, p.key); if (!x) return { ok: false, error: 'not found' };
       x.r[6] = p.ops === 'approve' ? 'معتمدة' : 'أعيدت'; if (p.ops === 'redo') x.r[8] = 'المحامي: ' + String(p.note || '').slice(0, 1500); x.r[9] = opsNow(); x.save();
+      if (p.ops === 'redo' && p.keep === '1' && String(p.note || '').trim()) opsRules().appendRow([String(p.note).trim().slice(0, 1500), String(p.who || '').slice(0, 40), opsNow().slice(0, 10), x.r[2]]);
       return { ok: true };
     }
+    if (p.ops === 'rule' && lawyer && String(p.text || '').trim()) { opsRules().appendRow([String(p.text).trim().slice(0, 1500), String(p.who || '').slice(0, 40), opsNow().slice(0, 10), '']); return { ok: true }; }
+    if (p.ops === 'unrule' && lawyer) { const sh = opsRules(), n = sh.getLastRow() - 1, v = n > 0 ? sh.getRange(2, 1, n, 1).getDisplayValues() : []; const i = v.findIndex(r => r[0] === p.text); if (i >= 0) sh.deleteRow(i + 2); return { ok: true }; }
   } finally { lock.releaseLock(); }
   return { ok: false, error: 'bad op' };
 }
@@ -2417,7 +2430,14 @@ document.addEventListener('click', async e => {
     case 'statper': S.statPer = v; return render();
     case 'opsload': S.ops.err = ''; return loadOps();
     case 'opsok': { t.disabled = true; try { await DB.ops('approve', { key: v }); toast('✓ اعتُمدت'); } catch (e2) { toast('ما زبط: ' + e2.message, true); } return loadOps(true); }
-    case 'opsredo': { const note = prompt('وش يعدّل الكاتب؟ (اختياري)') ; if (note === null) return; try { await DB.ops('redo', { key: v, note }); toast('✓ رجعت للكاتب'); } catch (e2) { toast('ما زبط: ' + e2.message, true); } return loadOps(true); }
+    case 'opsredo': {
+      const note = prompt('وش يعدّل الكاتب؟'); if (note === null) return;
+      // الملاحظة العامة (أسلوب، مادة، طريقة رد) تُحفظ قاعدةً لكل ما يأتي؛ والخاصة بهذه القضية وحدها لا
+      const keep = note.trim() && confirm('تحفظ هذه الملاحظة قاعدة دائمة؟ يقرؤها الكاتب والمدقق في كل مذكرة جاية.\n(«إلغاء» = لهذه المسودة بس)');
+      try { await DB.ops('redo', { key: v, note, keep: keep ? '1' : '', who: me() }); toast(keep ? '✓ رجعت للكاتب، وانحفظت الملاحظة قاعدة' : '✓ رجعت للكاتب'); } catch (e2) { toast('ما زبط: ' + e2.message, true); } return loadOps(true);
+    }
+    case 'opsrule': { const x = document.getElementById('opsrule'), text = (x.value || '').trim(); if (!text) return toast('اكتب القاعدة', true); t.disabled = true; try { await DB.ops('rule', { text, who: me() }); toast('✓ انحفظت — يلتزم فيها الوكلاء من المسودة الجاية'); } catch (e2) { toast('ما زبط: ' + e2.message, true); } return loadOps(true); }
+    case 'opsunrule': { if (!confirm('تحذف هذه القاعدة من ذاكرة الوكلاء؟')) return; try { await DB.ops('unrule', { text: v }); toast('✓ انحذفت'); } catch (e2) { toast('ما زبط: ' + e2.message, true); } return loadOps(true); }
     case 'sesmine': S.sesMine = !S.sesMine; return render();
     case 'sesadd': S.sesAdd = v === '1' ? { d: TODAY() } : null; return render();
     // جلسةٌ فاتت الموقع (قبل السجل، ولا ضبط لها): تُضاف للسجل المشترك بمن حضرها، فتُحسب للفريق كله
@@ -2711,7 +2731,10 @@ async function initDB() {
       patchTask: (k, p, entry) => { D.tasks[k] = applyPatch(D.tasks[k] || {}, p, entry); save(); },
       // ?demo&nosheet: كأن إذن الشيت انتهى، لفحص العرض من الملخّص المحفوظ؛ و&libexpired كأن إذن درايف انتهى في المكتبة
       readDabt: async (id, i, tab) => { await new Promise(r => setTimeout(r, 150)); return { rows: tab === 'جلسات سابقة' ? demoPast() : demoDabt() }; },
-      ops: async (op, x) => { await new Promise(r => setTimeout(r, 150)); const D = demoOps(); if (op !== 'state') { const j = D.jobs.find(r => r[0] === x.key); if (j) { j[6] = op === 'approve' ? 'معتمدة' : 'أعيدت'; if (op === 'redo') j[8] = 'المحامي: ' + (x.note || ''); } localStorage.setItem('hammadi.demoops', JSON.stringify(D)); } return { ok: true, ...D }; },
+      ops: async (op, x) => { await new Promise(r => setTimeout(r, 150)); const D = demoOps(); D.rules = D.rules || [];
+        if (op === 'rule') D.rules.push([x.text, x.who, TODAY(), '']); else if (op === 'unrule') D.rules = D.rules.filter(r => r[0] !== x.text); else if (op === 'redo' && x.keep) D.rules.push([x.note, x.who, TODAY(), (D.jobs.find(r => r[0] === x.key) || [])[2] || '']);
+        if (op === 'rule' || op === 'unrule') localStorage.setItem('hammadi.demoops', JSON.stringify(D));
+        if (op !== 'state' && op !== 'rule' && op !== 'unrule') { const j = D.jobs.find(r => r[0] === x.key); if (j) { j[6] = op === 'approve' ? 'معتمدة' : 'أعيدت'; if (op === 'redo') j[8] = 'المحامي: ' + (x.note || ''); } localStorage.setItem('hammadi.demoops', JSON.stringify(D)); } return { ok: true, ...D }; },
       readWeb: async (u, k, rev, tab) => { await new Promise(r => setTimeout(r, 120)); if (tab) return { ok: true, rows: tab === 'جلسات سابقة' ? demoPast() : demoDabt() }; const R = 'demo|' + TODAY(); return rev === R ? { ok: true, rev: R, same: true } : { ok: true, rev: R, tabs: demoSheet().map(([t, rows]) => [t, rows, [], []]) }; },
       readLib: async () => { await new Promise(r => setTimeout(r, 200)); if (/nolib/.test(location.search)) return null; if (/libexpired/.test(location.search)) throw new Error('إذن قراءة درايف انتهى'); return { rows: demoMemos() }; },
       readSheet: async () => { await new Promise(r => setTimeout(r, 250)); if (/nosheet/.test(location.search)) return null; return demoSheet().map(([t, rows]) => [t, rows, [], rows.map(r => r[0] === '4870000107' ? 'https://drive.google.com/drive/folders/demo-4870000107' : '')]); },
@@ -2877,6 +2900,7 @@ function demoOps() {
     ['m|4870000102|مذكرة رد', 'm', '4870000102', 'الشلعان', 'مذكرة رد', hijri(addD(TODAY(), 8)), 'قيد الكتابة', '', '', at],
     ['a|4870000105|لائحة اعتراض', 'a', '4870000105', 'القاسم', 'لائحة اعتراض', hijri(addD(TODAY(), 12)), 'جديدة', '', '', at],
     ['m|4870000099|مذكرة رد', 'm', '4870000099', 'باوزير', 'مذكرة رد', '', 'معتمدة', 'https://docs.google.com/document/d/demo3', '', y]],
+    rules: [['لا نذكر اسم الطبيب المعالج في مذكرات المطالبات المالية', 'القاسم', addD(TODAY(), -3), '4870000099']],
     agents: { manager: { state: 'خلص', note: 'أرسل ملخص اليوم لأربعة محامين', at: iso(new Date()) + ' 07:14' }, writer: { state: 'يعمل', note: 'يكتب «مذكرة رد» للقضية 4870000102', at }, auditor: { state: 'خلص', note: 'دقّق مسودتين: واحدة سليمة، وواحدة فيها ملاحظتان', at }, appeal: { state: 'ينتظر', note: 'لائحة اعتراض للقضية 4870000105 في الدور', at } },
     briefs: { 'القاسم': { text: 'عندك مسودة «مذكرة جوابية» للقضية 4870000103 فيها ملاحظتان من المدقق، ومهلتها بعد يومين.\nولائحة اعتراض للقضية 4870000105 يجهّزها وكيل الاستئناف.', at: iso(new Date()) + ' 07:14' } } };
 }
