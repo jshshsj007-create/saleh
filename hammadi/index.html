@@ -312,6 +312,19 @@ mark{background:color-mix(in srgb,var(--gold) 38%,transparent);color:inherit;bor
 .box,.pp,.cal{border-radius:18px;box-shadow:var(--shadow)}
 .bnav button.on{color:var(--navy)}.bnav button.on i{background:var(--goldbg)}
 .fab{background:var(--hero)}
+.ops{display:grid;gap:10px;margin:0 14px}
+.ag{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:12px 14px;display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center}
+.ag .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:var(--goldbg)}
+.ag b{display:block;color:var(--navy);font-size:15px}.ag small{color:var(--mute);font-size:12.5px;line-height:1.6;display:block}
+.stt{font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px;white-space:nowrap;display:inline-block}
+.stt.on,.stt.ok{background:#e3f4e8;color:#15803d}.stt.wait,.stt.warn{background:#fdf3d7;color:#9a6b00}.stt.bad{background:var(--rbg);color:var(--r)}.stt.idle{background:var(--card2);color:var(--mute)}
+.pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:#16a34a;margin-inline-end:5px;animation:opsp 1.4s infinite}
+@keyframes opsp{50%{opacity:.25}}
+.ceo{background:linear-gradient(135deg,var(--hero),var(--hero2));color:#fff;border-radius:20px;padding:14px 16px;margin:12px 14px 0}
+.ceo b{color:var(--gold2);font-size:16px}.ceo p{margin:6px 0 0;font-size:13.5px;line-height:1.9;opacity:.95;white-space:pre-line}
+.q{margin:0 14px}.q .row1 .t small{display:block}
+.qa{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.qa button,.qa .btn{font:inherit;font-size:12.5px;border-radius:10px;padding:6px 10px;border:1px solid var(--line);background:var(--card);color:var(--text);text-decoration:none;white-space:nowrap}
+.qa .y{background:var(--navy);color:#fff;border-color:var(--navy)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 14px 0}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;box-shadow:var(--shadow);position:relative;overflow:hidden}
 .kpi::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--c,linear-gradient(90deg,var(--gold),var(--gold2)))}
@@ -420,7 +433,7 @@ const S = {
   draft: {}, back: [],
   // آخر واجهةٍ اختارها (قسم، أو كل مهامي، أو مهام الفريق، أو التقويم) وطريقة التقويم: تبقى للفتحة الجاية
   // يفتح على الرئيسية كل مرة؛ هي التي تجمع اليوم والأسبوع والأقسام
-  view: 'home', homeDay: iso(new Date()), navSheet: '', statPer: 'm', dabt: {},
+  view: 'home', homeDay: iso(new Date()), navSheet: '', statPer: 'm', dabt: {}, ops: {},
   ddOpen: false, teamOpen: {}, flash: '',
   cal: { mode: (() => { try { return localStorage.getItem('hammadi.calmode') || 'week'; } catch (e) { return 'week'; } })(), who: 'all', ref: iso(new Date()), day: iso(new Date()) },
   // الضغط على إشعار يفتح مهمته: مفتاحها يصل في الرابط (?open=) أو من عامل الخدمة
@@ -621,7 +634,7 @@ function row(it, showWho) {
 }
 
 /* ───────── الواجهة: الشريط، والقائمة، والأقسام ───────── */
-const VIEWN = { home: 'الرئيسية', mine: 'كل مهامي', team: 'الفريق والتقويم', stats: 'الإحصائيات', lib: 'المكتبة القانونية', kl: 'مذكرة على الكليشة' };
+const VIEWN = { home: 'الرئيسية', mine: 'كل مهامي', team: 'الفريق والتقويم', stats: 'الإحصائيات', ops: 'غرفة العمليات', lib: 'المكتبة القانونية', kl: 'مذكرة على الكليشة' };
 const SECC = { m: 'var(--b)', a: '#8a6d8e', s: '#6e8a8a', e: 'var(--g)' };
 const viewName = () => S.view === 'sec' ? TABN[S.tab] : VIEWN[S.view];
 function topHtml(all) {
@@ -634,6 +647,7 @@ function topHtml(all) {
     ${mi('view', 'mine', 'كل مهامي', 'var(--navy)', open.filter(i => i.who === me()).length, myLate(), S.view === 'mine')}
     ${mi('view', 'team', 'الفريق والتقويم', 'var(--gold)', open.length, 0, S.view === 'team')}
     ${mi('view', 'stats', 'الإحصائيات', '#6e8a8a', null, 0, S.view === 'stats')}
+    ${mi('view', 'ops', 'غرفة العمليات', 'var(--gold)', null, 0, S.view === 'ops')}
     <div class="sep"></div><div class="grp">الأقسام</div>
     ${['m', 'a', 's', 'e'].map(k => mi('sec', k, TABN[k], SECC[k], open.filter(i => i.kind === k).length, myLate(k), S.view === 'sec' && S.tab === k)).join('')}
     <div class="sep"></div><div class="grp">المرجع</div>
@@ -642,10 +656,10 @@ function topHtml(all) {
   const parts = menu.replace(/^<div class="menu">/, '').replace(/<\/div>$/, '').split('<div class="sep"></div>');
   const side = `<nav class="side"><div class="brand"><img src="wael-icon.png?v=3" alt=""><span><b>مشروع الحمادي</b><small>مرحبًا ${esc(me())}</small></span></div>${parts.join('<div class="sep"></div>')}</nav>`;
   const isSec = S.view === 'sec', nb = (act, v, ic, l, on, b) => `<button class="${on ? 'on' : ''}" data-act="${act}" data-v="${v}"><i>${ic}</i>${l}${b ? `<em>${ar(b)}</em>` : ''}</button>`;
-  const bnav = `<div class="bnav">${nb('view', 'home', '🏠', 'الرئيسية', S.view === 'home')}${nb('view', 'mine', '✅', 'مهامي', S.view === 'mine', myLate())}${nb('view', 'team', '👥', 'الفريق', S.view === 'team')}${nb('nav', 'sec', '🗂️', 'الأقسام', isSec || S.navSheet === 'sec')}${nb('nav', 'more', '☰', 'المزيد', /lib|kl|stats/.test(S.view) || S.navSheet === 'more')}</div>`;
-  const sheet = !S.navSheet ? '' : `<div class="veil navveil" data-act="navclose"></div><div class="navsheet"><div class="grab"></div><div class="menu" style="position:static;width:auto;box-shadow:none;border:0;padding:0">${S.navSheet === 'sec' ? parts[1] : mi('view', 'stats', 'الإحصائيات', '#6e8a8a', null, 0, S.view === 'stats') + parts[2]}</div></div>`;
+  const bnav = `<div class="bnav">${nb('view', 'home', '🏠', 'الرئيسية', S.view === 'home')}${nb('view', 'mine', '✅', 'مهامي', S.view === 'mine', myLate())}${nb('view', 'team', '👥', 'الفريق', S.view === 'team')}${nb('nav', 'sec', '🗂️', 'الأقسام', isSec || S.navSheet === 'sec')}${nb('nav', 'more', '☰', 'المزيد', /lib|kl|stats|ops/.test(S.view) || S.navSheet === 'more')}</div>`;
+  const sheet = !S.navSheet ? '' : `<div class="veil navveil" data-act="navclose"></div><div class="navsheet"><div class="grab"></div><div class="menu" style="position:static;width:auto;box-shadow:none;border:0;padding:0">${S.navSheet === 'sec' ? parts[1] : mi('view', 'ops', 'غرفة العمليات', 'var(--gold)', null, 0, S.view === 'ops') + mi('view', 'stats', 'الإحصائيات', '#6e8a8a', null, 0, S.view === 'stats') + parts[2]}</div></div>`;
   const st = sh.loading ? (sh.cachedAt || sh.at ? '↻ يحدّث…' : '⏳ جاري القراءة…') : sh.at ? 'آخر تحميل ' + hm12(sh.at.toTimeString().slice(0, 5)) : sh.cachedAt ? 'محفوظ ' + (iso(new Date(sh.cachedAt)) === TODAY() ? hm12(new Date(sh.cachedAt).toTimeString().slice(0, 5)) : hijri(iso(new Date(sh.cachedAt)))) : '';
-  return `<div class="top"><div class="wrap${/home|team|stats/.test(S.view) ? ' wide' : ''}">
+  return `<div class="top"><div class="wrap${/home|team|stats|ops/.test(S.view) ? ' wide' : ''}">
     <div class="bar1"><img src="wael-icon.png?v=3" alt=""><span><b>مشروع الحمادي</b><small>مرحبًا ${esc(me())}${DEMO ? ' · وضع التجربة' : ''}</small></span>
       <button class="av" data-act="menu" aria-label="الإعدادات">${esc(me().replace(/^ال/, '')[0])}</button></div>
     <div class="bar2"><span class="ttl">${viewName()}</span>
@@ -906,6 +920,49 @@ function statsHtml(all) {
   </div></div>${note}`;
 }
 
+/* ───────── غرفة العمليات ─────────
+   الوكلاء جلسات Claude مجدولة تكتب وتدقق؛ وحالتهم وما كتبوه يُحفظ عند سكربت الشيت (تبويب «غرفة العمليات»)
+   والموقع يقرؤه من السكربت نفسه بسرّ التنبيهات. لا شيء يُعتمد إلا بضغطة المحامي */
+const AGENTS = [['manager', '🧭', 'المدير', 'يراجع عمل الوكلاء كل صباح ويرسل لكل محامٍ ملخص يومه'], ['writer', '✍️', 'كاتب المذكرات', 'يكتب مسودة «مذكرة رد/جوابية» من مجلد القضية أول ما تُسند'],
+  ['auditor', '🔎', 'المدقق', 'يطابق كل مسودة مع الملف: الأرقام والتواريخ والمواد والصياغة'], ['appeal', '⚖️', 'الاستئناف', 'يجهّز لائحة اعتراض على كل حكمٍ ضد الحمادي قبل مهلته']];
+const OPS_ST = { 'جديدة': 'wait', 'قيد الكتابة': 'on', 'أعيدت': 'wait', 'جاهزة للاعتماد': 'ok', 'فيها ملاحظات': 'warn', 'تعذّرت': 'bad', 'معتمدة': 'idle', 'انتهت': 'idle' };
+async function loadOps(quiet) {
+  const O = S.ops; if (O.loading || !webOn()) return;
+  O.loading = true; O.err = ''; if (!quiet) render();
+  try { const r = await DB.ops('state'); O.data = r; O.at = Date.now(); }
+  catch (e) { console.error('ops', e); O.err = e.message || String(e); }
+  O.loading = false; if (S.view === 'ops') render();
+}
+function opsHtml() {
+  const O = S.ops, team = S.cfg.team || [];
+  if (!webOn()) return `<div class="h1">غرفة العمليات</div><div class="sub">وكلاء يكتبون ويدققون ويتابعون — وأنت تعتمد</div>
+    <div class="banner info" style="margin:12px 14px"><span>الوكلاء يشتغلون من خلال سكربت الشيت. الصق السكربت الجديد وانشره «تطبيق ويب» والصق رابطه في الإعدادات، وتشتغل الغرفة.</span><button class="sm pri" data-act="menu">الإعدادات</button></div>`;
+  if (!O.data && !O.tried) { O.tried = true; setTimeout(() => loadOps(), 0); }
+  const D = O.data || { jobs: [], agents: {}, briefs: {} };
+  const jobs = (D.jobs || []).map(r => ({ key: r[0], kind: r[1], c: r[2], who: matchTeam(r[3]) || r[3], task: r[4], dl: r[5], st: r[6], url: r[7], note: r[8], at: r[9] }));
+  const fresh = at => at && Date.now() - Date.parse(String(at).replace(' ', 'T') + ':00+03:00') < 3 * 3600e3;
+  const ag = AGENTS.map(([id, ic, n, d]) => { const a = (D.agents || {})[id], on = a && a.state === 'يعمل' && fresh(a.at);
+    const tag = on ? '<span class="stt on"><i class="pulse"></i>يعمل</span>' : a ? `<span class="stt idle">${esc(a.state || 'خلص')} · ${esc(hm12(String(a.at).slice(11, 16)))}</span>` : '<span class="stt idle">ما اشتغل بعد</span>';
+    return `<div class="ag"><span class="ic">${ic}</span><span><b>${n}</b><small>${esc(a && a.note || d)}</small></span>${tag}</div>`; }).join('');
+  const br = (D.briefs || {})[me()];
+  const row = j => `<div class="row1" style="cursor:default"><span class="t"><b>${esc(j.task)} · القضية ${esc(j.c)}</b><small>${esc(j.who || '')}${j.dl ? ' · المهلة ' + esc(j.dl) : ''} · <span class="stt ${OPS_ST[j.st] || 'idle'}" style="padding:1px 8px">${esc(j.st)}</span></small>${j.note && /ملاحظات|أعيدت|تعذّرت/.test(j.st) ? `<small style="white-space:pre-line;margin-top:4px">${esc(j.note.slice(0, 400))}</small>` : ''}</span>
+    <span class="qa">${j.url ? `<a class="btn" href="${esc(j.url)}" target="_blank" rel="noopener">📄 فتح</a>` : ''}${/جاهزة|ملاحظات/.test(j.st) ? `<button data-act="opsredo" data-v="${esc(j.key)}">إعادة</button><button class="y" data-act="opsok" data-v="${esc(j.key)}">اعتماد</button>` : j.st === 'تعذّرت' ? `<button data-act="opsredo" data-v="${esc(j.key)}">حاول مرة ثانية</button>` : ''}</span></div>`;
+  const ready = jobs.filter(j => /جاهزة|ملاحظات|تعذّرت/.test(j.st)).sort((a, b) => (b.who === me()) - (a.who === me()));
+  const work = jobs.filter(j => /جديدة|قيد الكتابة|أعيدت/.test(j.st)), doneL = jobs.filter(j => j.st === 'معتمدة').slice(-5).reverse();
+  return `<div class="h1">غرفة العمليات</div><div class="sub">وكلاء يكتبون ويدققون ويتابعون — وأنت تعتمد${O.at ? ' · آخر تحديث ' + hm12(new Date(O.at).toTimeString().slice(0, 5)) : ''}</div>
+  ${O.err ? `<div class="banner bad" style="margin:12px 14px"><span>ما ردّ السكربت: ${esc(O.err)}. إذا لصقت سكربت جديد: Deploy ← Manage deployments ← ✏️ ← New version.</span><button class="sm" data-act="opsload">إعادة</button></div>` : ''}
+  ${br ? `<div class="ceo"><b>🧭 ملخص المدير — ${esc(hijri(String(br.at).slice(0, 10)))}</b><p>${esc(br.text)}</p></div>` : ''}
+  <div class="hgrid"><div>
+    <div class="bh" style="margin:14px 16px 6px">ينتظر اعتمادك ${ready.length ? `<span class="chip r">${ar(ready.length)}</span>` : ''}</div>
+    <div class="box q">${ready.length ? ready.map(row).join('') : '<div class="meta" style="padding:12px 14px">ما فيه شي ينتظر اعتمادك.</div>'}</div>
+    <div class="bh" style="margin:14px 16px 6px">قيد العمل</div>
+    <div class="box q">${work.length ? work.map(row).join('') : '<div class="meta" style="padding:12px 14px">ما فيه مذكرة رد ولا لائحة تنتظر الوكلاء.</div>'}</div>
+    ${doneL.length ? `<div class="bh" style="margin:14px 16px 6px">اعتُمدت مؤخرًا</div><div class="box q">${doneL.map(row).join('')}</div>` : ''}
+  </div><div>
+    <div class="bh" style="margin:14px 16px 6px">الوكلاء</div><div class="ops">${ag}</div>
+    <div class="meta" style="margin:10px 16px">يشتغلون من الأحد للخميس كل ساعتين من ٧ الصبح. المسودات تنحفظ في مجلد القضية، وما يطلع شي لمحكمة ولا لخصم.</div>
+  </div></div>`;
+}
 function render() {
   if (!S.user) return renderLogin();
   if (S.denied) return renderAsk();
@@ -917,10 +974,10 @@ function render() {
     // الملخّص المحفوظ يكفي للمهام والتنبيهات، فلا شريط كبير إلا إن لم يكن ملخّص، أو صار أقدم من يوم
     : !sh.at && !sh.loading && (!sh.cachedAt || Date.now() - sh.cachedAt > 864e5) ? `<div class="banner info"><span>${sh.cachedAt ? `آخر قراءة للشيت قبل أكثر من يوم (${hijri(iso(new Date(sh.cachedAt)))}). حدّثه لآخر التعديلات.` : 'المهام تُقرأ من الشيت. اضغط لتحميلها.'}</span><button class="sm pri" data-act="sheet">تحميل الشيت</button></div>` : '';
   if (S.view === 'cal') S.view = 'team';
-  const main = S.view === 'stats' ? statsHtml(items()) : S.view === 'home' ? homeHtml(all) : S.view === 'mine' ? mineHtml(all) : S.view === 'team' ? teamHtml(all) : S.view === 'lib' ? libHtml() : S.view === 'kl' ? klHtml()
+  const main = S.view === 'ops' ? opsHtml() : S.view === 'stats' ? statsHtml(items()) : S.view === 'home' ? homeHtml(all) : S.view === 'mine' ? mineHtml(all) : S.view === 'team' ? teamHtml(all) : S.view === 'lib' ? libHtml() : S.view === 'kl' ? klHtml()
     : lateHtml(all) + calHtml() + sectionHtml(all);
   $app().className = 'nav';
-  $app().innerHTML = `${topHtml(all)}<div class="wrap${/home|team|stats/.test(S.view) ? ' wide' : ''}">${/lib|kl/.test(S.view) ? '' : banner}${main}</div>${/lib|kl/.test(S.view) ? '' : '<button class="fab" data-act="new">+ مهمة</button>'}`;
+  $app().innerHTML = `${topHtml(all)}<div class="wrap${/home|team|stats|ops/.test(S.view) ? ' wide' : ''}">${/lib|kl/.test(S.view) ? '' : banner}${main}</div>${/lib|kl/.test(S.view) ? '' : '<button class="fab" data-act="new">+ مهمة</button>'}`;
 
   // نافذةٌ مفتوحة يُكتب فيها: لا نعيد رسمها مع كل تحديثٍ يصل، وإلا ضاع ما يُكتب
   const f = document.activeElement;
@@ -1657,6 +1714,7 @@ function setup() {
   send(ME, '✓ سكربت الشيت مربوط', 'أي تعديل في المحامي أو المهلة يوصل صاحبه على طول', 'm');
   libSetup();
   webMark();
+  opsMark();
   weekSetup();
 }
 
@@ -1737,6 +1795,7 @@ function webMark() {
 }
 function doGet(e) {
   const p = (e && e.parameter) || {}, out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+  if (p.ops) return out(opsGet(p));
   if (p.k !== SECRET) return out({ ok: false, error: 'bad secret' });
   // تبويبٌ من جدول المكتبة (الضبوط، الجلسات السابقة): الموقع يقرؤه بلا إذن قوقل
   if (p.tab) {
@@ -1788,7 +1847,7 @@ function libSheet() {
 function libRun() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(2000)) return;
-  webMark();
+  webMark(); opsMark();
   const t0 = Date.now();
   try {
     const ss = SpreadsheetApp.getActive(), lib = libSheet();
@@ -1893,6 +1952,155 @@ function weekRun() {
     P.setProperty('weekSent', start);
   }
 }
+// ── غرفة العمليات ── السكربت يجمع العمل من الشيت ومجلدات القضايا، والوكلاء (جلسات Claude مجدولة) يسألونه
+// ويكتبون له، فيحفظ المسودة Google Doc في مجلد القضية وينتظر اعتماد المحامي. ولا يُرسل شيءٌ لمحكمةٍ ولا لخصم.
+// للوكلاء مفتاحٌ غير سرّ التنبيهات، في ملفٍ خاص بدرايف صاحب السكربت: لا يمرّ بمحادثة ولا بالمستودع
+const OPS_TAB = 'غرفة العمليات', OPS_COLS = ['المفتاح', 'النوع', 'القضية', 'المحامي', 'المهمة', 'المهلة', 'الحالة', 'المسودة', 'ملاحظات المدقق', 'آخر تحديث'];
+function opsKey() {
+  const P = PropertiesService.getScriptProperties(); let k = P.getProperty('agentKey');
+  if (!k) { k = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''); P.setProperty('agentKey', k); }
+  return k;
+}
+function opsMark() {
+  try {
+    const u = ScriptApp.getService().getUrl(); if (!u) return;
+    const P = PropertiesService.getScriptProperties(), body = JSON.stringify({ url: u, key: opsKey() }), id = P.getProperty('agentFile');
+    let f = null;
+    if (id) { try { f = DriveApp.getFileById(id); if (f.isTrashed()) f = null; } catch (e) { f = null; } }
+    if (!f) { f = DriveApp.createFile('غرفة العمليات — مفتاح الوكلاء (لا تشاركه)', body, 'text/plain'); P.setProperty('agentFile', f.getId()); }
+    else if (f.getBlob().getDataAsString() !== body) f.setContent(body);
+  } catch (e) { console.warn('مفتاح الوكلاء: ' + e); }
+}
+function opsSheet() {
+  const lib = libSheet(); let sh = lib.getSheetByName(OPS_TAB);
+  if (!sh) { sh = lib.insertSheet(OPS_TAB); sh.getRange(1, 1, 1, OPS_COLS.length).setValues([OPS_COLS]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  sh.getRange('A:J').setNumberFormat('@');
+  return sh;
+}
+const opsNow = () => Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm');
+// العمل من الشيت: «مذكرة رد/جوابية» مسندة لمحامٍ، و«لائحة اعتراض» على حكمٍ ضد الحمادي
+function opsScan() {
+  const want = new Map();
+  SpreadsheetApp.getActive().getSheets().forEach(s => {
+    const name = s.getName(); if (SKIP.test(name)) return;
+    const disp = s.getDataRange().getDisplayValues(), H = (disp[0] || []).map(clean), c = cols(H), appeal = /استئناف/.test(name);
+    if (c.caseNo < 0 || disp.length < 2) return;
+    const rich = s.getRange(1, c.caseNo + 1, disp.length, 1).getRichTextValues();
+    for (let i = 1; i < disp.length; i++) {
+      const r = disp[i], no = String(r[c.caseNo]).trim(); if (!no) continue;
+      const law = c.lawyer >= 0 ? String(r[c.lawyer]).trim() : '', memo = c.memo >= 0 ? String(r[c.memo]).trim() : '', st = c.status >= 0 ? String(r[c.status]) : '';
+      let kind = '', task = '';
+      if (appeal && /ضد/.test(st)) { kind = 'a'; task = 'لائحة اعتراض'; }
+      else if (!appeal && law && /مذكر[ةه]\s*(رد|جوابي)/.test(memo)) { kind = 'm'; task = memo; }
+      if (!kind) continue;
+      const key = kind + '|' + no + '|' + task, t = rich[i][0];
+      const link = t ? (t.getLinkUrl() || t.getRuns().map(x => x.getLinkUrl()).filter(Boolean)[0] || '') : '';
+      const folder = (link.match(/folders\/([\w-]+)/) || [])[1] || '';
+      if (want.has(key) && want.get(key).folder) continue;
+      const card = {}; H.forEach((h, j) => { if (h && String(r[j] || '').trim()) card[h] = String(r[j]).trim(); });
+      want.set(key, { key, kind, no, law, task, dl: c.deadline >= 0 ? String(r[c.deadline]).trim() : '', folder, card });
+    }
+  });
+  return want;
+}
+// يطابق جدول «غرفة العمليات» مع الشيت: الجديد يُضاف، وما اختفى من الشيت (قُدِّم أو أُلغي) يُعلَّم «انتهت»
+function opsSync(want) {
+  const sh = opsSheet(), n = sh.getLastRow() - 1, rows = n > 0 ? sh.getRange(2, 1, n, 10).getValues().map(r => r.map(String)) : [];
+  const at = new Map(rows.map((r, i) => [r[0], i]));
+  for (const j of want.values()) if (!at.has(j.key)) { at.set(j.key, rows.length); rows.push([j.key, j.kind, j.no, j.law, j.task, j.dl, 'جديدة', '', '', opsNow()]); }
+  for (const r of rows) { const j = want.get(r[0]); if (j) { r[3] = j.law; r[5] = j.dl; } else if (!/انتهت|معتمدة/.test(r[6])) { r[6] = 'انتهت'; r[9] = opsNow(); } }
+  if (rows.length) sh.getRange(2, 1, rows.length, 10).setValues(rows);
+  return { sh, rows };
+}
+function opsRow(o, key) { const i = o.rows.findIndex(r => r[0] === key); return i < 0 ? null : { i, r: o.rows[i], save: () => o.sh.getRange(i + 2, 1, 1, 10).setValues([o.rows[i]]) }; }
+// نصوص مجلد القضية (الأحدث أولًا): مذكرات الخصم والضبوط والمستندات، بحدٍّ يتّسع له الوكيل
+function opsFolder(id) {
+  if (!id) return [];
+  const files = [], walk = (fo, d) => { const it = fo.getFiles(); while (it.hasNext()) files.push(it.next()); if (d < 1) { const sub = fo.getFolders(); while (sub.hasNext()) walk(sub.next(), d + 1); } };
+  try { walk(DriveApp.getFolderById(id), 0); } catch (e) { return []; }
+  files.sort((a, b) => b.getLastUpdated() - a.getLastUpdated());
+  const out = []; let total = 0;
+  for (const f of files) {
+    if (out.length >= 14 || total > 160000) break;
+    if (!/document|pdf|msword/.test(f.getMimeType()) || /^مسودة .*وكيل/.test(f.getName())) continue;
+    let t = ''; try { t = String(libText(f) || '').trim().slice(0, 25000); } catch (e) { continue; }
+    if (!t) continue;
+    total += t.length; out.push({ name: f.getName(), date: Utilities.formatDate(f.getLastUpdated(), Session.getScriptTimeZone(), 'yyyy-MM-dd'), text: t });
+  }
+  return out;
+}
+// أمثلة الأسلوب: أحدث مذكرتين للمكتب من النوع نفسه، من جدول المكتبة
+function opsExamples(kind) {
+  const sh = libSheet().getSheetByName('مذكرات'); if (!sh || sh.getLastRow() < 2) return [];
+  const re = kind === 'a' ? /اعتراض|استئناف/ : /مذكر[ةه] رد/;
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 9).getValues().filter(r => re.test(r[1]) && String(r[7]) === '1' && String(r[8]).length > 1500)
+    .sort((a, b) => +b[3] - +a[3]).slice(0, 2).map(r => ({ name: String(r[1]), text: String(r[8]).slice(0, 12000) }));
+}
+function opsGet(p) {
+  const agent = p.k === opsKey(), lawyer = p.k === SECRET;
+  if (!agent && !lawyer) return { ok: false, error: 'bad key' };
+  const P = PropertiesService.getScriptProperties(), J = k => JSON.parse(P.getProperty(k) || '{}');
+  if (p.ops === 'state') {
+    const sh = opsSheet(), n = sh.getLastRow() - 1;
+    return { ok: true, jobs: n > 0 ? sh.getRange(2, 1, n, 10).getDisplayValues() : [], agents: J('agents'), briefs: J('briefs') };
+  }
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    if (p.ops === 'jobs' && agent) {
+      const want = opsScan(), o = opsSync(want), out = [], lim = Math.min(+p.n || 2, 3), now = Date.now();
+      for (const r of o.rows) {
+        if (out.length >= lim) break;
+        const busy = r[6] === 'قيد الكتابة' && now - Date.parse(r[9].replace(' ', 'T') + ':00+03:00') < 3 * 3600e3;
+        if (!/جديدة|أعيدت|قيد الكتابة/.test(r[6]) || busy) continue;
+        const j = want.get(r[0]); if (!j) continue;
+        out.push({ key: j.key, kind: j.kind, caseNo: j.no, lawyer: j.law, task: j.task, deadline: j.dl, card: j.card, redo: r[6] === 'أعيدت' ? r[8] : '', files: opsFolder(j.folder), examples: opsExamples(j.kind) });
+        r[6] = 'قيد الكتابة'; r[9] = opsNow(); opsRow(o, r[0]).save();
+      }
+      return { ok: true, jobs: out, today: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'), open: o.rows.filter(r => !/انتهت|معتمدة/.test(r[6])).map(r => ({ key: r[0], caseNo: r[2], lawyer: r[3], task: r[4], deadline: r[5], state: r[6] })) };
+    }
+    if ((p.ops === 'approve' || p.ops === 'redo') && lawyer) {
+      const o = opsSync(opsScan()), x = opsRow(o, p.key); if (!x) return { ok: false, error: 'not found' };
+      x.r[6] = p.ops === 'approve' ? 'معتمدة' : 'أعيدت'; if (p.ops === 'redo') x.r[8] = 'المحامي: ' + String(p.note || '').slice(0, 1500); x.r[9] = opsNow(); x.save();
+      return { ok: true };
+    }
+  } finally { lock.releaseLock(); }
+  return { ok: false, error: 'bad op' };
+}
+// الوكيل يكتب: مسودة (تُحفظ Doc في مجلد القضية)، أو نبض حالته، أو ملخص المدير لكل محامٍ
+function doPost(e) {
+  const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+  let b = {}; try { b = JSON.parse(e.postData.contents); } catch (x) { return out({ ok: false, error: 'bad json' }); }
+  if (b.k !== opsKey()) return out({ ok: false, error: 'bad key' });
+  const P = PropertiesService.getScriptProperties(), J = k => JSON.parse(P.getProperty(k) || '{}'), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    if (b.op === 'beat') { const a = J('agents'); a[String(b.agent).slice(0, 20)] = { state: String(b.state || '').slice(0, 30), note: String(b.note || '').slice(0, 300), at: opsNow() }; P.setProperty('agents', JSON.stringify(a)); return out({ ok: true }); }
+    if (b.op === 'brief') {
+      const br = J('briefs'), who = String(b.who || '').slice(0, 40), text = String(b.text || '').slice(0, 3000); br[who] = { text, at: opsNow() }; P.setProperty('briefs', JSON.stringify(br));
+      if (b.push) send(who, '🧭 ملخص اليوم من غرفة العمليات', text.replace(/\s+/g, ' ').slice(0, 170), 'm', 'brief:' + opsNow().slice(0, 10));
+      return out({ ok: true });
+    }
+    if (b.op === 'draft') {
+      const want = opsScan(), o = opsSync(want), x = opsRow(o, b.key), j = want.get(b.key);
+      if (!x || !j) return out({ ok: false, error: 'not found' });
+      const doc = DocumentApp.create('مسودة ' + j.task + ' — القضية ' + j.no + ' — وكيل ' + opsNow().slice(0, 10)), body = doc.getBody();
+      body.clear();
+      String(b.text || '').split('\n').forEach(line => {
+        const t = line.trim(); if (!t) return;
+        const head = /^\*\*[^*]+\*\*:?$/.test(t), p = body.appendParagraph(t.replace(/\*\*/g, ''));
+        p.setLeftToRight(false).setAlignment(DocumentApp.HorizontalAlignment.JUSTIFY); if (head) p.editAsText().setBold(true);
+      });
+      doc.saveAndClose();
+      const f = DriveApp.getFileById(doc.getId());
+      try { if (j.folder) f.moveTo(DriveApp.getFolderById(j.folder)); } catch (x2) { console.warn('ما انتقلت المسودة لمجلد القضية: ' + x2); }
+      x.r[6] = b.clean ? 'جاهزة للاعتماد' : 'فيها ملاحظات'; x.r[7] = f.getUrl(); x.r[8] = String(b.review || '').slice(0, 3000); x.r[9] = opsNow(); x.save();
+      if (j.law) send(j.law, '✍️ مسودة «' + j.task + '» جاهزة لاعتمادك', 'القضية ' + j.no + (b.clean ? ' · دقّقها المدقق بلا ملاحظات' : ' · فيها ملاحظات من المدقق'), j.kind === 'a' ? 'a' : 'm', 'ops:' + j.key);
+      return out({ ok: true, url: f.getUrl() });
+    }
+    if (b.op === 'fail') { const o = opsSync(opsScan()), x = opsRow(o, b.key); if (x) { x.r[6] = 'تعذّرت'; x.r[8] = String(b.note || '').slice(0, 1500); x.r[9] = opsNow(); x.save(); } return out({ ok: true }); }
+  } finally { lock.releaseLock(); }
+  return out({ ok: false, error: 'bad op' });
+}
+
 function libTab(lib, name) {
   let sh = lib.getSheetByName(name);
   if (!sh) { sh = lib.insertSheet(name); sh.getRange(1, 1, 1, LIB_COLS.length).setValues([LIB_COLS]).setFontWeight('bold'); sh.setFrozenRows(1); }
@@ -2054,7 +2262,7 @@ function hookHtml() {
       ٢. جنب «Select type» اضغط ⚙️ ← <b>Web app</b>.<br>
       ٣. <b>Execute as</b>: Me — و<b>Who has access</b>: <b>Anyone</b>. ثم <b>Deploy</b> ووافق على الأذونات.<br>
       ٤. انسخ رابط <b>Web app</b> والصقه هنا. (والموقع يلقاه بنفسه بعد ساعة لو نسيت)<br>
-      <span style="color:var(--mute)">إذا لصقت نسخة جديدة من السكربت بعدها: Deploy ← Manage deployments ← ✏️ ← Version: New version ← Deploy. والرابط ما يتغيّر.</span></div>
+      <span style="color:var(--mute)">إذا لصقت نسخة جديدة من السكربت بعدها: شغّل <b>setup</b> ووافق على الأذونات (النسخة الأخيرة تطلب إذن «مستندات Google» لتكتب مسودات غرفة العمليات)، ثم Deploy ← Manage deployments ← ✏️ ← Version: New version ← Deploy. والرابط ما يتغيّر.</span></div>
     <div class="btns"><input id="weburl" dir="ltr" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(S.cfg.webUrl || '')}" style="flex:1"><button class="pri" data-act="websave">حفظ</button></div>`}`;
 }
 
@@ -2207,6 +2415,9 @@ document.addEventListener('click', async e => {
     case 'navclose': S.navSheet = ''; return render();
     case 'homeday': S.homeDay = v; return render();
     case 'statper': S.statPer = v; return render();
+    case 'opsload': S.ops.err = ''; return loadOps();
+    case 'opsok': { t.disabled = true; try { await DB.ops('approve', { key: v }); toast('✓ اعتُمدت'); } catch (e2) { toast('ما زبط: ' + e2.message, true); } return loadOps(true); }
+    case 'opsredo': { const note = prompt('وش يعدّل الكاتب؟ (اختياري)') ; if (note === null) return; try { await DB.ops('redo', { key: v, note }); toast('✓ رجعت للكاتب'); } catch (e2) { toast('ما زبط: ' + e2.message, true); } return loadOps(true); }
     case 'sesmine': S.sesMine = !S.sesMine; return render();
     case 'sesadd': S.sesAdd = v === '1' ? { d: TODAY() } : null; return render();
     // جلسةٌ فاتت الموقع (قبل السجل، ولا ضبط لها): تُضاف للسجل المشترك بمن حضرها، فتُحسب للفريق كله
@@ -2500,6 +2711,7 @@ async function initDB() {
       patchTask: (k, p, entry) => { D.tasks[k] = applyPatch(D.tasks[k] || {}, p, entry); save(); },
       // ?demo&nosheet: كأن إذن الشيت انتهى، لفحص العرض من الملخّص المحفوظ؛ و&libexpired كأن إذن درايف انتهى في المكتبة
       readDabt: async (id, i, tab) => { await new Promise(r => setTimeout(r, 150)); return { rows: tab === 'جلسات سابقة' ? demoPast() : demoDabt() }; },
+      ops: async (op, x) => { await new Promise(r => setTimeout(r, 150)); const D = demoOps(); if (op !== 'state') { const j = D.jobs.find(r => r[0] === x.key); if (j) { j[6] = op === 'approve' ? 'معتمدة' : 'أعيدت'; if (op === 'redo') j[8] = 'المحامي: ' + (x.note || ''); } localStorage.setItem('hammadi.demoops', JSON.stringify(D)); } return { ok: true, ...D }; },
       readWeb: async (u, k, rev, tab) => { await new Promise(r => setTimeout(r, 120)); if (tab) return { ok: true, rows: tab === 'جلسات سابقة' ? demoPast() : demoDabt() }; const R = 'demo|' + TODAY(); return rev === R ? { ok: true, rev: R, same: true } : { ok: true, rev: R, tabs: demoSheet().map(([t, rows]) => [t, rows, [], []]) }; },
       readLib: async () => { await new Promise(r => setTimeout(r, 200)); if (/nolib/.test(location.search)) return null; if (/libexpired/.test(location.search)) throw new Error('إذن قراءة درايف انتهى'); return { rows: demoMemos() }; },
       readSheet: async () => { await new Promise(r => setTimeout(r, 250)); if (/nosheet/.test(location.search)) return null; return demoSheet().map(([t, rows]) => [t, rows, [], rows.map(r => r[0] === '4870000107' ? 'https://drive.google.com/drive/folders/demo-4870000107' : '')]); },
@@ -2626,6 +2838,12 @@ async function initDB() {
       return { rows: v.values || [] };
     },
     // الشيت من سكربته (تطبيق ويب) بلا إذن قوقل: لا ينتهي بعد ساعة، ولا يُرسل الجدول إلا إذا تغيّر
+    // غرفة العمليات: حالة الوكلاء والمسودات، والاعتماد والإعادة، من السكربت بسرّ التنبيهات
+    async ops(op, extra = {}) {
+      const q = new URLSearchParams({ k: S.cfg.hookSecret, ops: op, ...extra }), c = new AbortController(), to = setTimeout(() => c.abort(), 30000);
+      try { const r = await fetch(`${S.cfg.webUrl}?${q}`, { signal: c.signal }); const j = await r.json(); if (!j.ok) throw new Error(j.error === 'bad op' ? 'السكربت قديم — الصق النسخة الجديدة' : j.error || 'رفض السكربت'); return j; }
+      finally { clearTimeout(to); }
+    },
     async readWeb(url, secret, rev, tab) {
       const c = new AbortController(), to = setTimeout(() => c.abort(), 40000);
       try {
@@ -2650,6 +2868,18 @@ async function initDB() {
 }
 // ضبوطٌ مختلَقة بشكل تبويب «ضبوط»: [المعرّف، العنوان، النوع، آخر تعديل، المالك، الرابط، المجلد، داخل المجلد، النص]
 // جلساتٌ ماضية مختلَقة بشكل تبويب «جلسات سابقة»: [رقم القضية، التاريخ، المحامي، المحكمة، الدائرة، من]
+// غرفة عمليات مختلَقة: [المفتاح، النوع، القضية، المحامي، المهمة، المهلة، الحالة، المسودة، ملاحظات المدقق، آخر تحديث]
+function demoOps() {
+  try { const o = JSON.parse(localStorage.getItem('hammadi.demoops')); if (o) return o; } catch (e) { }
+  const t = new Date(Date.now() - 20 * 60e3), at = iso(t) + ' ' + t.toTimeString().slice(0, 5), y = addD(TODAY(), -1) + ' 10:15';
+  return { jobs: [['m|4870000101|مذكرة رد', 'm', '4870000101', 'الاحيدب', 'مذكرة رد', hijri(addD(TODAY(), 5)), 'جاهزة للاعتماد', 'https://docs.google.com/document/d/demo', 'دقّقها المدقق: الأرقام والتواريخ مطابقة للضبط، والمواد من نظام المعاملات المدنية نافذة.', at],
+    ['m|4870000103|مذكرة جوابية', 'm', '4870000103', 'القاسم', 'مذكرة جوابية', hijri(addD(TODAY(), 2)), 'فيها ملاحظات', 'https://docs.google.com/document/d/demo2', '١) تاريخ الجلسة في الفقرة الثانية يخالف الضبط (٢ جمادى الآخرة لا ٣).\n٢) المبلغ المطالب به يحتاج تأكيدًا من الفواتير.', at],
+    ['m|4870000102|مذكرة رد', 'm', '4870000102', 'الشلعان', 'مذكرة رد', hijri(addD(TODAY(), 8)), 'قيد الكتابة', '', '', at],
+    ['a|4870000105|لائحة اعتراض', 'a', '4870000105', 'القاسم', 'لائحة اعتراض', hijri(addD(TODAY(), 12)), 'جديدة', '', '', at],
+    ['m|4870000099|مذكرة رد', 'm', '4870000099', 'باوزير', 'مذكرة رد', '', 'معتمدة', 'https://docs.google.com/document/d/demo3', '', y]],
+    agents: { manager: { state: 'خلص', note: 'أرسل ملخص اليوم لأربعة محامين', at: iso(new Date()) + ' 07:14' }, writer: { state: 'يعمل', note: 'يكتب «مذكرة رد» للقضية 4870000102', at }, auditor: { state: 'خلص', note: 'دقّق مسودتين: واحدة سليمة، وواحدة فيها ملاحظتان', at }, appeal: { state: 'ينتظر', note: 'لائحة اعتراض للقضية 4870000105 في الدور', at } },
+    briefs: { 'القاسم': { text: 'عندك مسودة «مذكرة جوابية» للقضية 4870000103 فيها ملاحظتان من المدقق، ومهلتها بعد يومين.\nولائحة اعتراض للقضية 4870000105 يجهّزها وكيل الاستئناف.', at: iso(new Date()) + ' 07:14' } } };
+}
 function demoPast() {
   const d = k => iso(new Date(Date.now() - k * 864e5));
   return [['4870000201', d(3), 'القاسم', 'العامة', '12', 'نسخة'], ['4870000202', d(5), 'الاحيدب', 'العامة', '3', 'نسخة'], ['4870000203', d(40), 'الشلعان', 'التجارية', '7', 'نسخة'],
@@ -2874,6 +3104,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && S.
 // ومع سكربت الشيت (تطبيق ويب) يُسأل كل دقيقة، والسؤال خفيف: رقم التعديل وحده ما لم يتغيّر
 const autoRead = force => { if (!document.hidden && S.user && me() && S.cfg.sheetId && !S.sheet.loading && (force === true || !S.sheet.at || Date.now() - S.sheet.at > (webOn() ? 50e3 : force && force.type === 'visibilitychange' ? 2 * 60e3 : 290e3))) loadSheet(false, true); };
 setInterval(autoRead, 60e3);
+setInterval(() => { if (S.view === 'ops' && !document.hidden) loadOps(true); }, 60e3);
 document.addEventListener('visibilitychange', autoRead);
 function syncPush() { clearTimeout(pushT); pushT = setTimeout(() => syncAll(), 2500); }
 // إشعار فوري لعضو (أُسندت إليك…): يُضاف إلى قائمته ويُرسل الآن، فيصله خلال دقيقة
