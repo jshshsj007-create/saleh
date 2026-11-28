@@ -891,7 +891,8 @@ function statsHtml(all) {
    الوكلاء جلسات Claude مجدولة تكتب وتدقق؛ وحالتهم وما كتبوه يُحفظ عند سكربت الشيت (تبويب «غرفة العمليات»)
    والموقع يقرؤه من السكربت نفسه بسرّ التنبيهات. لا شيء يُعتمد إلا بضغطة المحامي */
 const AGENTS = [['manager', '🧭', 'المدير', 'يراجع عمل الوكلاء كل صباح ويرسل لكل محامٍ ملخص يومه'], ['writer', '✍️', 'كاتب المذكرات', 'يكتب مسودة «مذكرة رد/جوابية» من مجلد القضية أول ما تُسند'],
-  ['auditor', '🔎', 'المدقق', 'يطابق كل مسودة مع الملف: الأرقام والتواريخ والمواد والصياغة'], ['appeal', '⚖️', 'الاستئناف', 'يجهّز لائحة اعتراض على كل حكمٍ ضد الحمادي قبل مهلته']];
+  ['auditor', '🔎', 'المدقق', 'يطابق كل مسودة مع الملف: الأرقام والتواريخ والمواد والصياغة'], ['appeal', '⚖️', 'الاستئناف', 'يجهّز لائحة اعتراض على كل حكمٍ ضد الحمادي قبل مهلته'],
+  ['reviewer', '📋', 'مراجع الملفات', 'إذا كُتب «دراسة القضية» في الشيت: يراجع مستندات المجلد مستندًا مستندًا ويكتب لك إفادة بالناقص قبل الرفع']];
 const OPS_ST = { 'جديدة': 'wait', 'قيد الكتابة': 'on', 'أعيدت': 'wait', 'جاهزة للاعتماد': 'ok', 'فيها ملاحظات': 'warn', 'تعذّرت': 'bad', 'معتمدة': 'idle', 'انتهت': 'idle' };
 async function loadOps(quiet) {
   const O = S.ops; if (O.loading || !webOn()) return;
@@ -1844,6 +1845,8 @@ function opsScan() {
       let kind = '', task = '';
       if (appeal && /ضد/.test(st)) { kind = 'a'; task = 'لائحة اعتراض'; }
       else if (!appeal && law && /مذكر[ةه]\s*(رد|جوابي)/.test(memo)) { kind = 'm'; task = memo; }
+      // «دراسة القضية»: مراجع الملفات يقرأ مستندات المجلد كلها قبل الرفع ويكتب للمحامي إفادةً بالناقص
+      else if (!appeal && law && /دراس/.test(memo)) { kind = 'r'; task = memo; }
       if (!kind) continue;
       const key = kind + '|' + no + '|' + task, t = rich[i][0];
       const link = t ? (t.getLinkUrl() || t.getRuns().map(x => x.getLinkUrl()).filter(Boolean)[0] || '') : '';
@@ -1866,15 +1869,16 @@ function opsSync(want) {
 }
 function opsRow(o, key) { const i = o.rows.findIndex(r => r[0] === key); return i < 0 ? null : { i, r: o.rows[i], save: () => o.sh.getRange(i + 2, 1, 1, 10).setValues([o.rows[i]]) }; }
 // نصوص مجلد القضية (الأحدث أولًا): مذكرات الخصم والضبوط والمستندات، بحدٍّ يتّسع له الوكيل
-function opsFolder(id) {
+function opsFolder(id, full) {
   if (!id) return [];
+  const maxN = full ? 28 : 14, maxT = full ? 300000 : 160000;
   const files = [], walk = (fo, d) => { const it = fo.getFiles(); while (it.hasNext()) files.push(it.next()); if (d < 1) { const sub = fo.getFolders(); while (sub.hasNext()) walk(sub.next(), d + 1); } };
   try { walk(DriveApp.getFolderById(id), 0); } catch (e) { return []; }
   files.sort((a, b) => b.getLastUpdated() - a.getLastUpdated());
   const out = []; let total = 0;
   for (const f of files) {
-    if (out.length >= 14 || total > 160000) break;
-    if (!/document|pdf|msword/.test(f.getMimeType()) || /^مسودة .*وكيل/.test(f.getName())) continue;
+    if (out.length >= maxN || total > maxT) break;
+    if (!/document|pdf|msword/.test(f.getMimeType()) || /^(مسودة|إفادة مراجعة) .*وكيل/.test(f.getName())) continue;
     let t = ''; try { t = String(libText(f) || '').trim().slice(0, 25000); } catch (e) { continue; }
     if (!t) continue;
     total += t.length; out.push({ name: f.getName(), date: Utilities.formatDate(f.getLastUpdated(), Session.getScriptTimeZone(), 'yyyy-MM-dd'), text: t });
@@ -1912,7 +1916,7 @@ function opsGet(p) {
         const busy = r[6] === 'قيد الكتابة' && now - Date.parse(r[9].replace(' ', 'T') + ':00+03:00') < 3 * 3600e3;
         if (!/جديدة|أعيدت|قيد الكتابة/.test(r[6]) || busy) continue;
         const j = want.get(r[0]); if (!j) continue;
-        out.push({ key: j.key, kind: j.kind, caseNo: j.no, lawyer: j.law, task: j.task, deadline: j.dl, card: j.card, redo: r[6] === 'أعيدت' ? r[8] : '', files: opsFolder(j.folder), examples: opsExamples(j.kind) });
+        out.push({ key: j.key, kind: j.kind, caseNo: j.no, lawyer: j.law, task: j.task, deadline: j.dl, card: j.card, redo: r[6] === 'أعيدت' ? r[8] : '', files: opsFolder(j.folder, j.kind === 'r'), examples: opsExamples(j.kind) });
         r[6] = 'قيد الكتابة'; r[9] = opsNow(); opsRow(o, r[0]).save();
       }
       return { ok: true, jobs: out, rules: opsRuleList().map(r => r[0] + (r[3] ? ' (من ملاحظة على القضية ' + r[3] + ')' : '')), today: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'), open: o.rows.filter(r => !/انتهت|معتمدة/.test(r[6])).map(r => ({ key: r[0], caseNo: r[2], lawyer: r[3], task: r[4], deadline: r[5], state: r[6] })) };
@@ -1944,7 +1948,7 @@ function doPost(e) {
     if (b.op === 'draft') {
       const want = opsScan(), o = opsSync(want), x = opsRow(o, b.key), j = want.get(b.key);
       if (!x || !j) return out({ ok: false, error: 'not found' });
-      const doc = DocumentApp.create('مسودة ' + j.task + ' — القضية ' + j.no + ' — وكيل ' + opsNow().slice(0, 10)), body = doc.getBody();
+      const doc = DocumentApp.create((j.kind === 'r' ? 'إفادة مراجعة ' : 'مسودة ') + j.task + ' — القضية ' + j.no + ' — وكيل ' + opsNow().slice(0, 10)), body = doc.getBody();
       body.clear();
       String(b.text || '').split('\n').forEach(line => {
         const t = line.trim(); if (!t) return;
@@ -1955,7 +1959,7 @@ function doPost(e) {
       const f = DriveApp.getFileById(doc.getId());
       try { if (j.folder) f.moveTo(DriveApp.getFolderById(j.folder)); } catch (x2) { console.warn('ما انتقلت المسودة لمجلد القضية: ' + x2); }
       x.r[6] = b.clean ? 'جاهزة للاعتماد' : 'فيها ملاحظات'; x.r[7] = f.getUrl(); x.r[8] = String(b.review || '').slice(0, 3000); x.r[9] = opsNow(); x.save();
-      if (j.law) send(j.law, '✍️ مسودة «' + j.task + '» جاهزة لاعتمادك', 'القضية ' + j.no + (b.clean ? ' · دقّقها المدقق بلا ملاحظات' : ' · فيها ملاحظات من المدقق'), j.kind === 'a' ? 'a' : 'm', 'ops:' + j.key);
+      if (j.law) send(j.law, j.kind === 'r' ? '📋 إفادة مراجعة ملف القضية ' + j.no + ' جاهزة' : '✍️ مسودة «' + j.task + '» جاهزة لاعتمادك', 'القضية ' + j.no + (b.clean ? ' · دقّقها المدقق بلا ملاحظات' : ' · فيها ملاحظات من المدقق'), j.kind === 'a' ? 'a' : j.kind === 'r' ? 's' : 'm', 'ops:' + j.key);
       return out({ ok: true, url: f.getUrl() });
     }
     if (b.op === 'fail') { const o = opsSync(opsScan()), x = opsRow(o, b.key); if (x) { x.r[6] = 'تعذّرت'; x.r[8] = String(b.note || '').slice(0, 1500); x.r[9] = opsNow(); x.save(); } return out({ ok: true }); }
@@ -2707,9 +2711,10 @@ function demoOps() {
     ['m|4870000103|مذكرة جوابية', 'm', '4870000103', 'القاسم', 'مذكرة جوابية', hijri(addD(TODAY(), 2)), 'فيها ملاحظات', 'https://docs.google.com/document/d/demo2', '١) تاريخ الجلسة في الفقرة الثانية يخالف الضبط (٢ جمادى الآخرة لا ٣).\n٢) المبلغ المطالب به يحتاج تأكيدًا من الفواتير.', at],
     ['m|4870000102|مذكرة رد', 'm', '4870000102', 'الشلعان', 'مذكرة رد', hijri(addD(TODAY(), 8)), 'قيد الكتابة', '', '', at],
     ['a|4870000105|لائحة اعتراض', 'a', '4870000105', 'القاسم', 'لائحة اعتراض', hijri(addD(TODAY(), 12)), 'جديدة', '', '', at],
+    ['r|4870000109|دراسة القضية', 'r', '4870000109', 'القاسم', 'دراسة القضية', '', 'جاهزة للاعتماد', 'https://docs.google.com/document/d/demo4', 'الخلاصة: يحتاج استكمالًا قبل الرفع — الاتفاقية موقّعة من قريب المريض لا منه، فالأساس م144 لا العقد.\nالمطلوب من المستشفى: ١) خطاب رفض شركة التأمين بسببه. ٢) الفاتورة التفصيلية مختومة.', at],
     ['m|4870000099|مذكرة رد', 'm', '4870000099', 'باوزير', 'مذكرة رد', '', 'معتمدة', 'https://docs.google.com/document/d/demo3', '', y]],
     rules: [['لا نذكر اسم الطبيب المعالج في مذكرات المطالبات المالية', 'القاسم', addD(TODAY(), -3), '4870000099']],
-    agents: { manager: { state: 'خلص', note: 'أرسل ملخص اليوم لأربعة محامين', at: iso(new Date()) + ' 07:14' }, writer: { state: 'يعمل', note: 'يكتب «مذكرة رد» للقضية 4870000102', at }, auditor: { state: 'خلص', note: 'دقّق مسودتين: واحدة سليمة، وواحدة فيها ملاحظتان', at }, appeal: { state: 'ينتظر', note: 'لائحة اعتراض للقضية 4870000105 في الدور', at } },
+    agents: { manager: { state: 'خلص', note: 'أرسل ملخص اليوم لأربعة محامين', at: iso(new Date()) + ' 07:14' }, writer: { state: 'يعمل', note: 'يكتب «مذكرة رد» للقضية 4870000102', at }, auditor: { state: 'خلص', note: 'دقّق مسودتين: واحدة سليمة، وواحدة فيها ملاحظتان', at }, appeal: { state: 'ينتظر', note: 'لائحة اعتراض للقضية 4870000105 في الدور', at }, reviewer: { state: 'خلص', note: 'راجع ١٢ مستندًا في ملف القضية 4870000109 وكتب الإفادة', at } },
     briefs: { 'القاسم': { text: 'عندك مسودة «مذكرة جوابية» للقضية 4870000103 فيها ملاحظتان من المدقق، ومهلتها بعد يومين.\nولائحة اعتراض للقضية 4870000105 يجهّزها وكيل الاستئناف.', at: iso(new Date()) + ' 07:14' } } };
 }
 // الشيت التجريبي بعناوين الشيت الحقيقي نفسها، وبأسماءٍ وأرقامٍ مختلَقة
