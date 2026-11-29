@@ -691,6 +691,7 @@ function lateHtml(all) {
   if (!L.length) return '';
   return `<div class="lateBox"><div class="lateHd"><span class="pdot" style="background:var(--r)"></span>متأخرة عليك<span class="n">${ar(L.length)}</span></div>${L.map(i => row(i)).join('')}</div>`;
 }
+const followOf = L => L.filter(i => i.kind === 'm' && /متابع/.test(i.title || ''));
 function sectionHtml(all) {
   const inTab = all.filter(i => i.kind === S.tab), open = inTab.filter(i => i.status !== 'done');
   const mineN = open.filter(i => i.who === me()).length, lateN = open.filter(i => i.who === me() && i.left != null && i.left < 0).length;
@@ -704,13 +705,18 @@ function sectionHtml(all) {
     body = teamCards(open);
   } else if (S.seg === 'all') {
     body = sortOpen(open).map(card).join('') || `<div class="empty">ما فيه شيء مفتوح</div>`;
+  } else if (S.seg === 'follow') {
+    // «متابعة الرد» في نوع المذكرة: قضايا ننتظر فيها رد المدعى عليه في النظام، فتُتابَع حتى يرد ثم تُكتب مذكرتها
+    const F = sortOpen(followOf(open)), mineF = F.filter(i => i.who === me());
+    body = F.length ? (mineF.length ? `<div class="sec">عليك (${ar(mineF.length)})</div>` + mineF.map(card).join('') : '') + (F.length > mineF.length ? `<div class="sec">بقية الفريق (${ar(F.length - mineF.length)})</div>` + F.filter(i => i.who !== me()).map(card).join('') : '')
+      : `<div class="empty">ما فيه قضية تنتظر رد المدعى عليه.<br><small>اكتب «متابعة الرد» في عمود «نوع المذكرة» بالشيت وتظهر هنا.</small></div>`;
   } else {
     const done = inTab.filter(i => i.status === 'done').sort((a, b) => String(b.doc.doneDate || '').localeCompare(String(a.doc.doneDate || '')));
     body = done.map(card).join('') || `<div class="empty">ما فيه منجز بعد</div>`;
     if (S.tab === 'e') body += archiveHtml();
   }
   return `<div class="h1">${KIND[S.tab]}</div><div class="sub">عليك ${ar(mineN)}${lateN ? ` · <b>${ar(lateN)} متأخرة</b>` : ''} · في الفريق ${ar(open.length)}</div>
-  <div class="seg">${[['mine', 'مهامي'], ['team', 'الفريق'], ['all', 'الكل'], ['done', S.tab === 'e' ? 'تم التنفيذ' : 'المنجزة']].map(([k, l]) => `<button class="${S.seg === k ? 'on' : ''}" data-act="seg" data-v="${k}">${l}</button>`).join('')}</div>
+  <div class="seg">${[['mine', 'مهامي'], ['team', 'الفريق'], ['all', 'الكل'], ...(S.tab === 'm' ? [['follow', `متابعة الرد${followOf(open).length ? ' ' + ar(followOf(open).length) : ''}`]] : []), ['done', S.tab === 'e' ? 'تم التنفيذ' : 'المنجزة']].map(([k, l]) => `<button class="${S.seg === k ? 'on' : ''}" data-act="seg" data-v="${k}">${l}</button>`).join('')}</div>
   <div class="search"><input type="search" id="q" placeholder="بحث برقم القضية أو الخصم…" value="${esc(S.q)}"></div>
   <div class="list">${body}</div>`;
 }
@@ -3029,6 +3035,8 @@ function demoSheet() {
       row('4870000199', 'الشلعان', 'العامة', 'شركة قديمة (تجريبي)', 'أجرة أعمال', 3, '', 'إحضار أصل العقد', 'قيد النظر'),
       row('4870000108', 'الشلعان', 'العامة', 'شركة الندى (تجريبي)', 'أجرة أعمال', 5, 'تنفيذ', 'تنفيذ الحكم', 'حكم لصالح الحمادي'),
       row('4870000109', 'القاسم', 'العامة', 'مؤسسة الأمل (تجريبي)', 'مقاولة', 7, 'دراسة', 'دراسة القضية', 'قيد النظر'),
+      row('4870000110', 'القاسم', 'العامة', 'مؤسسة الوفاء (تجريبي)', 'أجرة أعمال', 10, 'متابعة الرد', 'متابعة رد المدعى عليه في ناجز', 'قيد النظر'),
+      row('4870000111', 'الشلعان', 'العامة', 'شركة البيان (تجريبي)', 'أجرة أعمال', 13, 'متابعة الرد', 'متابعة رد المدعى عليه في ناجز', 'قيد النظر'),
     ]],
     // قضايا منتهية مختلَقة لعرض الإحصائيات: حالاتٌ ومبالغ وجلساتٌ ومذكرات بتوزيعٍ ثابت (لا عشوائي بين فتحة وأخرى)
     ['الإدارية', [H, ...(() => { let x = 7; const rnd = n => (x = (x * 48271) % 2147483647) % n, L = ['الاحيدب', 'الشلعان', 'القاسم', 'باوزير'], ST = ['حكم لصالح الحمادي', 'حكم لصالح الحمادي', 'تم التنازل', 'حكم ضد الحمادي', 'قيد النظر', 'صلح', 'قيد النظر عند الاستئناف'], CO = ['العامة', 'العامة', 'العامة', 'الإدارية', 'العمالية', 'التجارية'];
