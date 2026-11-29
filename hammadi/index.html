@@ -839,7 +839,7 @@ function caseAgg(rows) {
   }
   return by;
 }
-const aggNow = () => (S.sheet.at && S.sheet.cases.some(r => r.claim != null)) ? caseAgg(S.sheet.cases) : (S.cfg.sheetCache && S.cfg.sheetCache.ag) || caseAgg(S.sheet.cases || []);
+const aggNow = () => { if (S.sheet.at && S.sheet.cases.some(r => r.claim != null)) return caseAgg(S.sheet.cases); try { const j = S.cfg.sheetCache && S.cfg.sheetCache.agJ; if (j) return JSON.parse(j); } catch (e) { } return null; };
 function aggSum(list) { const t = { n: 0, st: {}, claim: 0, award: 0, ses: 0, memo: 0, court: {} }; for (const a of list) { if (!a) continue; t.n += a.n; t.claim += a.claim; t.award += a.award; t.ses += a.ses; t.memo += a.memo; for (const [k, v] of Object.entries(a.st)) t.st[k] = (t.st[k] || 0) + v; for (const [k, v] of Object.entries(a.court)) t.court[k] = (t.court[k] || 0) + v; } return t; }
 // المبالغ مختصرة: ١٨٩٫٢ مليون، ٤٥٠ ألف
 const amt = v => v >= 1e6 ? ar(Math.round(v / 1e5) / 10) + ' مليون' : v >= 1e3 ? ar(Math.round(v / 1e3)) + ' ألف' : ar(Math.round(v));
@@ -854,6 +854,7 @@ function donut(st, n) {
 function statsHtml(all) {
   if (S.report) return reportHtml(all);
   const T = TODAY(), team = S.cfg.team || [], who = S.statWho || me() || 'all', ag = aggNow();
+  if (!ag) return `<div class="h1">الإحصائيات</div><div class="sub">الأرقام تُحسب من الشيت كاملًا</div><div class="banner info" style="margin:12px 14px"><span>${S.sheet.loading ? '⏳ جاري قراءة الشيت…' : 'ما انقرأ الشيت كاملًا بعد. اضغط «تحميل الشيت»، أو اربط سكربت الشيت من الإعدادات فيُقرأ لحاله.'}</span>${S.sheet.loading ? '' : '<button class="sm pri" data-act="sheet">تحميل الشيت</button>'}</div>`;
   repSnapSave(ag);
   const [mf] = hMonth(T), mine = t => all.filter(i => i.who === t), open = L => L.filter(i => i.status !== 'done'), doneM = L => L.filter(i => i.status === 'done' && i.doc.doneDate >= mf && i.doc.doneDate <= T);
   const onTime = L => { const w = L.filter(i => i.due); return w.length ? Math.round(w.filter(i => i.doc.doneDate <= i.due).length / w.length * 100) : null; };
@@ -888,15 +889,17 @@ function statsHtml(all) {
     <div class="box"><div class="bt">⚖️ قضايا كل محامٍ حسب الحالة</div>
       ${rows.map(([t, a]) => `<div class="stk"><span class="nm">${esc(t)}</span><span class="bar" style="width:${a.n / nMax * 100}%">${STC.filter(([k]) => a.st[k]).map(([k, l, c]) => `<em style="flex:${a.st[k]};background:${c}" title="${esc(t)} · ${l}: ${ar(a.st[k])}"></em>`).join('')}</span><b>${ar(a.n)}</b></div>`).join('')}
       <div class="lg2 row">${STC.map(([k, l, c]) => `<div><i style="background:${c}"></i><span>${l}</span></div>`).join('')}</div></div>
+  </div><div>
     <div class="box"><div class="bt">💰 المطالبات والمحكوم به</div>
       ${rows.map(([t, a]) => `<div class="mny"><span class="nm">${esc(t)}</span><span class="two"><em style="width:${a.claim / mMax * 100}%;background:var(--s2)" title="المطالبات: ${amt(a.claim)}"></em><em style="width:${a.award / mMax * 100}%;background:var(--s1)" title="المحكوم به: ${amt(a.award)}"></em></span><span class="num">${amt(a.claim)}<br><small>حُكم ${amt(a.award)}</small></span></div>`).join('')}
       <div class="lg2 row"><div><i style="background:var(--s2)"></i><span>المطالبات</span></div><div><i style="background:var(--s1)"></i><span>المحكوم به</span></div></div></div>
-  </div><div>
+  </div></div>
+  <div>
     <div class="box"><div class="bt">📋 المرجع</div><div class="tw"><table class="pt"><tr><th>المحامي</th><th>القضايا</th><th>لصالح</th><th>ضد</th><th>قيد النظر</th><th>الكسب</th><th>الجلسات</th><th>المذكرات</th><th>مهام مفتوحة</th><th>أنجز الشهر</th></tr>
       ${rows.map(([t, a]) => { const L = mine(t); return `<tr><td><button class="link who" data-act="statwho" data-v="${esc(t)}">${mini(t)}${esc(t)}</button></td><td style="font-weight:700">${ar(a.n)}</td><td style="color:var(--g)">${ar(a.st.w || 0)}</td><td style="color:var(--r)">${ar(a.st.l || 0)}</td><td>${ar((a.st.o || 0) + (a.st.ap || 0))}</td><td>${pct(pctOf(a.st.w || 0, (a.st.w || 0) + (a.st.l || 0)))}</td><td>${ar(a.ses)}</td><td>${ar(a.memo)}</td><td>${ar(open(L).length)}</td><td style="color:var(--g);font-weight:700">${ar(doneM(L).length)}</td></tr>`; }).join('')}
       <tr><td><b>المجموع</b></td><td><b>${ar(tot.n)}</b></td><td><b>${ar(tot.st.w || 0)}</b></td><td><b>${ar(tot.st.l || 0)}</b></td><td><b>${ar((tot.st.o || 0) + (tot.st.ap || 0))}</b></td><td><b>${pct(pctOf(tot.st.w || 0, (tot.st.w || 0) + (tot.st.l || 0)))}</b></td><td><b>${ar(tot.ses)}</b></td><td><b>${ar(tot.memo)}</b></td><td><b>${ar(open(all).length)}</b></td><td><b>${ar(doneM(all).length)}</b></td></tr></table></div></div>
     <div class="meta" style="margin:8px 16px">اضغط اسم أي محامٍ يطلع لك مرجعه كاملًا.</div>
-  </div></div>${src}`;
+  </div>${src}`;
 }
 /* ───────── غرفة العمليات ─────────
    الوكلاء جلسات Claude مجدولة تكتب وتدقق؛ وحالتهم وما كتبوه يُحفظ عند سكربت الشيت (تبويب «غرفة العمليات»)
@@ -1098,7 +1101,7 @@ function repSnapSave(ag) {
   S.cfg.repSnap = { ...R, [k]: { at: Date.now(), ag } }; DB.saveCfg({ repSnap: { [k]: S.cfg.repSnap[k] } });
 }
 function reportHtml(all) {
-  const T = TODAY(), team = S.cfg.team || [], ag = aggNow(), [mf] = hMonth(T), [pf] = hMonth(addD(mf, -1)), prev = (S.cfg.repSnap || {})[hKey(pf)];
+  const T = TODAY(), team = S.cfg.team || [], ag = aggNow() || {}, [mf] = hMonth(T), [pf] = hMonth(addD(mf, -1)), prev = (S.cfg.repSnap || {})[hKey(pf)];
   const Z = { n: 0, st: {}, claim: 0, award: 0, ses: 0, memo: 0, court: {} }, A = t => ag[t] || Z, tot = aggSum(team.map(A));
   const p = (a, b) => b ? ar(Math.round(a / b * 100)) + '٪' : '—', wr = a => p(a.st.w || 0, (a.st.w || 0) + (a.st.l || 0));
   const dl = (a, b) => { const d = a - b; return d ? `<small class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'} ${ar(Math.abs(d))}</small>` : ''; };
@@ -1825,10 +1828,11 @@ function sessionsFrom(rows) {
   return [...m.values()].sort((a, b) => (a.d + (a.t || '')).localeCompare(b.d + (b.t || '')));
 }
 function saveSheetCache() {
-  const m = S.sheet.cases.filter(r => r.memo).map(slim), a = S.sheet.appeals.map(slim), ss = S.sheet.sessions || [], ag = caseAgg(S.sheet.cases);
-  const sig = JSON.stringify([m, a, ss, ag]);
-  if (S.cfg.sheetCache && JSON.stringify([S.cfg.sheetCache.m, S.cfg.sheetCache.a, S.cfg.sheetCache.s || [], S.cfg.sheetCache.ag || {}]) === sig) return;
-  S.cfg.sheetCache = { at: Date.now(), m, a, s: ss, ag }; S.sheet.mine = S.cfg.sheetCache.at;
+  // المجاميع نصًّا: الحفظ في Firebase يدمج الخرائط المتداخلة، فلو حُفظت خريطةً لبقيت فيها محكمةٌ أو حالةٌ زالت من الشيت
+  const m = S.sheet.cases.filter(r => r.memo).map(slim), a = S.sheet.appeals.map(slim), ss = S.sheet.sessions || [], agJ = JSON.stringify(caseAgg(S.sheet.cases));
+  const sig = JSON.stringify([m, a, ss, agJ]);
+  if (S.cfg.sheetCache && JSON.stringify([S.cfg.sheetCache.m, S.cfg.sheetCache.a, S.cfg.sheetCache.s || [], S.cfg.sheetCache.agJ || '']) === sig) return;
+  S.cfg.sheetCache = { at: Date.now(), m, a, s: ss, agJ }; S.sheet.mine = S.cfg.sheetCache.at;
   DB.saveCfg({ sheetCache: S.cfg.sheetCache });
 }
 /* الملخّص المشترك يُؤخذ متى كان أحدث مما عند الجهاز، لا في أول فتحة وحدها. كان الجهاز إذا قرأ الشيت مرةً
@@ -2786,6 +2790,7 @@ async function initDB() {
       dropReq: e => { delete D.reqs[e]; save(); },
       ask: () => { },
       // دمجٌ كدمج Firebase (merge): الخرائط تُضاف إليها لا تُستبدل، وnull يحذف المفتاح
+      dropCfg: keys => { keys.forEach(k => delete D.cfg[k]); save(); },
       saveCfg: p => { for (const [k, v] of Object.entries(p)) { if (v && typeof v === 'object' && !Array.isArray(v)) { D.cfg[k] = { ...(D.cfg[k] || {}), ...v }; for (const [a, b] of Object.entries(v)) if (b == null) delete D.cfg[k][a]; } else D.cfg[k] = v; } save(); },
       saveTask: (k, d) => { D.tasks[k] = d; save(); },
       patchTask: (k, p, entry) => { D.tasks[k] = applyPatch(D.tasks[k] || {}, p, entry); save(); },
@@ -2850,6 +2855,7 @@ async function initDB() {
       }, e => { if (e.code === 'permission-denied') return h.denied(); bad('الإعداد')(e); h.cfg({}); });
     },
     saveCfg: p => F.setDoc(DOC, p, { merge: true }).catch(fail),
+    dropCfg: keys => F.setDoc(DOC, Object.fromEntries(keys.map(k => [k, F.deleteField()])), { merge: true }).catch(fail),
     setAllowed: list => F.updateDoc(DOC, { allowed: list }).catch(fail),
     dropReq: e => F.deleteDoc(F.doc(db, 'hammadi_requests', e)).catch(fail),
     ask: r => F.setDoc(F.doc(db, 'hammadi_requests', r.email), r).catch(fail),
@@ -3213,7 +3219,7 @@ DB.onAuth(u => {
   render();
   let first = true;
   DB.listen({
-    cfg: c => { S.cfg = c || {}; S.cfgReady = true; const was = !!S.sheet.cachedAt; hydrate(); render(); if (first && me()) { first = false; loadSheet(false); setTimeout(() => { if (!S.lib.regs && !S.lib.loading) loadLib(false, false, true); }, 2500); } if (!was && S.sheet.cachedAt) syncPush(); },
+    cfg: c => { S.cfg = c || {}; S.cfgReady = true; { const old = ['sesLog', 'sesWho'].filter(k => k in S.cfg); if (old.length && me()) DB.dropCfg(old); } const was = !!S.sheet.cachedAt; hydrate(); render(); if (first && me()) { first = false; loadSheet(false); setTimeout(() => { if (!S.lib.regs && !S.lib.loading) loadLib(false, false, true); }, 2500); } if (!was && S.sheet.cachedAt) syncPush(); },
     tasks: o => { const first = !S.docsReady; S.docs = o; S.docsReady = true; render(); if (first) syncPush(); },
     reqs: o => { const n = Object.keys(o).length, was = Object.keys(S.reqs).length; S.reqs = o; if (n > was) toast(`طلب دخول جديد — من الإعدادات`); if (S.open?.type === 'menu') renderSheet(); render(); },
     denied: () => { S.denied = true; render(); },
