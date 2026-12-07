@@ -1872,13 +1872,15 @@ function setup() {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'onSheetEdit').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('onSheetEdit').forSpreadsheet(SpreadsheetApp.getActive()).onEdit().create();
   const P = PropertiesService.getDocumentProperties();
-  SpreadsheetApp.getActive().getSheets().forEach(sh => { if (!SKIP.test(sh.getName())) scan(sh, 2, sh.getLastRow(), P, true); });
+  SpreadsheetApp.getActive().getSheets().filter(GRID).forEach(sh => { if (!SKIP.test(sh.getName())) scan(sh, 2, sh.getLastRow(), P, true); });
   send(ME, '✓ سكربت الشيت مربوط', 'أي تعديل في المحامي أو المهلة يوصل صاحبه على طول', 'm');
   libSetup();
   webMark();
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'weekRun').forEach(t => ScriptApp.deleteTrigger(t));
 }
 
+// تبويب «رسمٌ بياني» مستقل (OBJECT) لا خلايا فيه: يُتجاوز في كل مرور، وإلا توقّف السكربت عند أول تبويبٍ منه
+const GRID = sh => { try { return String(sh.getType()) === 'GRID'; } catch (e) { return true; } };
 function onSheetEdit(e) {
   webBump();
   const sh = e.range.getSheet();
@@ -1964,7 +1966,7 @@ function doGet(e) {
   // التاريخ رقمًا كما تعطيه واجهة قوقل (UNFORMATTED/SERIAL_NUMBER)، فلا يتغيّر شيء في الموقع
   const ser = v => v instanceof Date ? (Date.parse(Utilities.formatDate(v, tz, "yyyy-MM-dd'T'HH:mm:ss") + 'Z') - Z) / 864e5 : v;
   const trim = rows => { const o = rows.map(r => { let n = r.length; while (n && (r[n - 1] === '' || r[n - 1] == null)) n--; return r.slice(0, n); }); let n = o.length; while (n && !o[n - 1].length) n--; return o.slice(0, n); };
-  const tabs = ss.getSheets().map(sh => {
+  const tabs = ss.getSheets().filter(GRID).map(sh => {
     const n = sh.getLastRow(), m = sh.getLastColumn();
     if (!n || !m) return [sh.getName(), [], [], []];
     const R = sh.getRange(1, 1, n, m), disp = R.getDisplayValues(), raw = R.getValues().map(r => r.map(ser));
@@ -2029,7 +2031,7 @@ const opsNow = () => Utilities.formatDate(new Date(), Session.getScriptTimeZone(
 // العمل من الشيت: «مذكرة رد/جوابية» مسندة لمحامٍ، و«لائحة اعتراض» على حكمٍ ضد الحمادي
 function opsScan() {
   const want = new Map();
-  SpreadsheetApp.getActive().getSheets().forEach(s => {
+  SpreadsheetApp.getActive().getSheets().filter(GRID).forEach(s => {
     const name = s.getName(); if (SKIP.test(name)) return;
     const disp = s.getDataRange().getDisplayValues(), H = (disp[0] || []).map(clean), c = cols(H), appeal = /استئناف/.test(name);
     if (c.caseNo < 0 || disp.length < 2) return;
@@ -2892,8 +2894,8 @@ async function initDB() {
         return r.json();
       };
       const B = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}`;
-      const meta = await get(B + '?fields=' + encodeURIComponent('sheets.properties.title,developerMetadata(metadataKey,metadataValue)'));
-      const titles = meta.sheets.map(s => s.properties.title);
+      const meta = await get(B + '?fields=' + encodeURIComponent('sheets.properties(title,sheetType),developerMetadata(metadataKey,metadataValue)'));
+      const titles = meta.sheets.filter(s => !s.properties.sheetType || s.properties.sheetType === 'GRID').map(s => s.properties.title);
       const web = ((meta.developerMetadata || []).find(m => m.metadataKey === 'hammadi_web') || {}).metadataValue || '';
       const qs = titles.map(x => 'ranges=' + encodeURIComponent(`'${x.replace(/'/g, "''")}'`)).join('&');
       // مرتين: النص كما يُعرض، والقيمة الخام (التاريخ رقمًا) لنحسب منها المهلة بلا اعتمادٍ على تنسيق العرض
