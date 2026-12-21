@@ -182,6 +182,46 @@ export function isJudgment(title) {
   const t = norm(String(title || '').replace(/\.[a-z]{2,5}$/i, ''));
   return !/مذكر|لايح|صحيف|كليش|مرفقات/.test(t) && /(^|[\s_\-])(صك|حكم|الحكم)([\s_\-]|$)/.test(t);
 }
+/* نتيجة الحكم للحمادي من منطوقه: 'win' لنا، 'loss' علينا، 'part' جزئي، وnull إن لم يتبيّن.
+   يُقرأ آخرُ منطوقٍ في النص، لأن ما قبله يحكي طلبات الخصوم («طلب الحكم بإلزام…») وقد يحكي حكمًا سابقًا.
+   والنتيجة لا تُفهم إلا بصفة الحمادي: «ردّ الدعوى» خسارةٌ لها مدّعيةً وكسبٌ مدّعًى عليها،
+   و«تأييد الحكم» لا يُعرف إلا بمن استأنف — فإن لم تتبيّن الصفة في الاستئناف تُرك بلا نتيجة ولا يُخمَّن */
+const HAM = '(?:شركه\\s*|مستشفي\\s*|مستشفيات\\s*|مجموعه\\s*)*(?:مستشفيات\\s*)?الحمادي';
+export function judgmentRole(text) {
+  const t = norm(text).replace(/\s+/g, ' ');
+  if (new RegExp('(المستانف|المعترض|طالب النقض)ه?\\s*[:\\-]?\\s*' + HAM).test(t)) return 'app';
+  if (new RegExp('(المستانف|المعترض) (ضده|ضدها|عليه|عليها)\\s*[:\\-]?\\s*' + HAM).test(t)) return 'resp';
+  if (new RegExp('المدعي (عليها|عليه)\\s*[:\\-]?\\s*' + HAM).test(t)) return 'def';
+  return 'pl';
+}
+export function judgmentOutcome(text) {
+  const t = norm(text).replace(/\s+/g, ' ');
+  let i = t.lastIndexOf('منطوق');
+  if (i < 0) { const all = [...t.matchAll(/حكمت|قررت الداير|لذلك حكم/g)]; if (all.length) i = all[all.length - 1].index; }
+  if (i < 0) return null;
+  const d = t.slice(i, i + 700), role = judgmentRole(t);
+  const upheld = /تاييد الحكم|بتاييد|رد (الاعتراض|الاستيناف)|عدم قبول (الاعتراض|الاستيناف)/.test(d);
+  const reversed = /نقض الحكم|الغاء الحكم|بنقض|بالغاء/.test(d);
+  if (role === 'app' || role === 'resp') {
+    if (!upheld && !reversed) return null;
+    return (reversed === (role === 'app')) ? 'win' : 'loss';
+  }
+  if (upheld || reversed) return null;
+  const rejected = /(رد|برد) (الدعوي|دعوي)|عدم (قبول|سماع) (الدعوي|دعوي)|صرف النظر عن (الدعوي|دعوي)|عدم اختصاص/.test(d);
+  const ob = d.match(/(?:الزام|يلزم)\s+(.{0,40})/);
+  const partial = /(رد|ورد) (ما عدا|ما زاد|باقي|ما سوي)|(رد|ورد) (بقيه|سائر)/.test(d);
+  if (ob) {
+    // من أُلزم: المدعى عليه، أو المدعي/الحمادي (كما في الدعوى المتقابلة)
+    const who = ob[1];
+    const onDef = /^(ال)?مدعي (عليه|عليها)/.test(who);
+    const onPl = !onDef && (/^(ال)?مدعي(ه)?(\s|$)/.test(who) || new RegExp('^' + HAM).test(who));
+    if (onDef) return partial ? 'part' : role === 'pl' ? 'win' : 'loss';
+    if (onPl) return role === 'pl' ? 'loss' : 'win';
+  }
+  if (rejected) return role === 'pl' ? 'loss' : 'win';
+  return null;
+}
+export const OUTCOME = { win: 'لصالح الحمادي', loss: 'ضد الحمادي', part: 'جزئي' };
 export function memoKind(title) {
   if (isJudgment(title)) return 'حكم';
   const t = norm(title);

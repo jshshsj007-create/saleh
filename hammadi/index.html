@@ -373,7 +373,7 @@ mark{background:color-mix(in srgb,var(--gold) 38%,transparent);color:inherit;bor
 <body>
 <div id="app"><div class="login"><p>جاري التحميل…</p></div></div>
 <script type="module">
-import * as LIB from './lib.js?v=17';
+import * as LIB from './lib.js?v=18';
 // ?demo: الموقع كاملًا ببياناتٍ وهمية في الجهاز، بلا Firebase ولا شيت — للتجربة والفحص قبل النشر
 const DEMO = new URLSearchParams(location.search).has('demo');
 
@@ -1270,6 +1270,8 @@ function memosFrom(res) {
   return [...byText.values()].map(m => ({
     ...m, kind: LIB.memoKind(m.title), caseNo: LIB.caseNoOf(m.title, m.text), opp: LIB.oppOf(m.title),
     auto: LIB.memoScore(m.title, m.text, m.mime, S.cfg.team || []), claim: LIB.isClaim(m.title, m.text),
+    // نتيجة الحكم تُقرأ من منطوقه آليًّا، وتصحيح الفريق يغلبها (winOf)
+    win: LIB.isJudgment(m.title) ? LIB.judgmentOutcome(m.text) : null,
     ...(secs => ({ secs, cites: LIB.memoCites(secs) }))(LIB.memoSections(m.text)),
   })).sort((a, b) => String(b.mod).localeCompare(String(a.mod)));
 }
@@ -1279,6 +1281,10 @@ const ownOf = m => { if (m.kind === 'حكم') return false; const o = (S.cfg.lib
 const ourMemos = () => (S.lib.memos || []).filter(ownOf);
 // الأحكام تُقرأ من الدرايف مع المذكرات، ولها قسمها: ما قبلته المحكمة وما ردّته هو ما يُبحث عنه قبل الكتابة
 const judgments = () => (S.lib.memos || []).filter(m => m.kind === 'حكم');
+const winOf = m => { const o = (S.cfg.libWin || {})[m.id]; return o != null ? o || null : m.win; };
+const winChip = m => { const w = winOf(m); return w ? `<span class="chip ${w === 'win' ? 'g' : w === 'loss' ? 'r' : 'a'}" style="font-size:10.5px">${LIB.OUTCOME[w]}</span>` : ''; };
+// تصفية الأحكام بنتيجتها: «كسبناها» تشمل الجزئي، لأن المحامي يبحث فيها عمّا قبلته المحكمة
+const jwOk = m => !S.lib.jw || (S.lib.jw === 'win' ? ['win', 'part'].includes(winOf(m)) : winOf(m) === S.lib.jw);
 const exMemos = () => (S.lib.memos || []).filter(m => !ownOf(m) && m.kind !== 'حكم');
 // اسم النظام كما كُتب في المذكرة ← ملفّه في المكتبة، بتطابق كلماته المميِّزة («المؤسسات الصحية الخاصة»)
 const GENERIC = new Set(['نظام', 'لنظام', 'النظام', 'اللايحه', 'لايحه', 'التنفيذيه', 'ولايحته', 'ولايحتها', 'التنفيذيه', 'و', 'ل', 'في', 'المعتمده', 'تنظيم']);
@@ -1359,7 +1365,7 @@ function libResult(r, words, i, more) {
     const m = r.memo, k = m.id + '|' + r.sec, open = S.lib.exp && S.lib.exp.has(k);
     const dup = more && more.length ? `<div class="dupbox"><button class="link" data-act="libdup" data-v="${esc(k)}">${open ? '⌃ إخفاء' : '⌄'} نفس الصياغة في ${cnt(more.length, 'مذكرة أخرى', 'مذكرتين أخريين', 'مذكرات أخرى', 'مذكرة أخرى')}</button>
       ${open ? more.map(h => `<button class="row1" data-act="libmemo" data-v="${esc(h.d.memo.id)}" data-i="${h.d.sec}"><span class="t"><b>${esc(h.d.memo.title)}</b><small>${esc(memoLine(h.d.memo))}</small></span></button>`).join('') : ''}</div>` : '';
-    return `<button class="res" data-act="libmemo" data-v="${esc(m.id)}" data-i="${r.sec}"><div class="src">${m.kind === 'حكم' ? '<span class="tg judg">حكم</span>' : '<span class="tg memo">مذكرتنا</span>'}${esc(m.kind === 'حكم' ? memoLine({ ...m, kind: '' }) : memoLine(m))}</div>
+    return `<button class="res" data-act="libmemo" data-v="${esc(m.id)}" data-i="${r.sec}"><div class="src">${m.kind === 'حكم' ? '<span class="tg judg">حكم</span>' + winChip(m) : '<span class="tg memo">مذكرتنا</span>'}${esc(m.kind === 'حكم' ? memoLine({ ...m, kind: '' }) : memoLine(m))}</div>
       <h3>${esc(r.h || m.title)}</h3><div class="sn">${hl(LIB.snippet(flat(r.text), words, 260))}</div>
       <div class="ft"><span class="chip n">${esc(m.title)}</span>${m.mod ? `<span class="chip n">${hijri(String(m.mod).slice(0, 10))}</span>` : ''}</div></button>${dup}`;
   }
@@ -1373,10 +1379,11 @@ function libHtml() {
   if (!L.loading && !L.err && (!L.regs || (!L.checked && (!L.memosAt || Date.now() - L.memosAt > MEMO_FRESH)))) { L.checked = true; setTimeout(() => loadLib(), 0); }
   const nRegs = (L.regs || []).filter(d => !d.ax).length, nAx = (L.regs || []).filter(d => d.ax).length;
   const nSel = L.sel.size;
-  return `<div class="h1">المكتبة القانونية</div><div class="sub">${L.regs ? `${cnt(nRegs, 'نظام', 'نظامان', 'أنظمة', 'نظامًا')} ولائحة وتعميم · ${cnt(nAx, 'مرفق', 'مرفقان', 'مرفقات', 'مرفقًا')}${L.memos ? ` · ${cnt(ourMemos().length, 'مذكرة واحدة', 'مذكرتان', 'مذكرات', 'مذكرة')} من مذكراتنا${judgments().length ? ` · ${cnt(judgments().length, 'حكم واحد', 'حكمان', 'أحكام', 'حكمًا')}` : ''}` : ''}` : 'الأنظمة الصحية ومذكراتنا وأحكامنا في بحثٍ واحد'}</div>
+  return `<div class="h1">المكتبة القانونية</div><div class="sub">${L.regs ? `${cnt(nRegs, 'نظام', 'نظامان', 'أنظمة', 'نظامًا')} ولائحة وتعميم · ${cnt(nAx, 'مرفق', 'مرفقان', 'مرفقات', 'مرفقًا')}${L.memos ? ` · ${cnt(ourMemos().length, 'مذكرة واحدة', 'مذكرتان', 'مذكرات', 'مذكرة')} من مذكراتنا${judgments().length ? ` · ${cnt(judgments().length, 'حكم واحد', 'حكمان', 'أحكام', 'حكمًا')}${judgments().filter(m => ['win', 'part'].includes(winOf(m))).length ? ` (كسبنا ${ar(judgments().filter(m => ['win', 'part'].includes(winOf(m))).length)})` : ''}` : ''}` : ''}` : 'الأنظمة الصحية ومذكراتنا وأحكامنا في بحثٍ واحد'}</div>
   <div class="lsearch"><input type="search" id="lq" placeholder="المادة ١٦ المؤسسات · الحالات الطارئة · بذل عناية" value="${esc(L.q)}" autocomplete="off" enterkeyhint="search"></div>
   <div class="seg">${[['all', 'الكل'], ['reg', 'الأنظمة'], ['ax', 'المرفقات'], ['memo', 'مذكراتنا'], ['judg', 'الأحكام']].map(([k, l]) => `<button class="${L.f === k ? 'on' : ''}" data-act="libf" data-v="${k}">${l}</button>`).join('')}
     <button class="fbtn${nSel ? ' on' : ''}" data-act="libsel" aria-label="تصفية الأنظمة"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 5h18M6 12h12M10 19h4"/></svg>${nSel ? ar(nSel) : 'تصفية'}</button></div>
+  ${L.f === 'judg' ? `<div class="seg" style="margin-top:6px">${[['', 'كل الأحكام'], ['win', 'كسبناها'], ['loss', 'خسرناها']].map(([k, l]) => `<button class="${(L.jw || '') === k ? 'on' : ''}" data-act="libjw" data-v="${k}">${l}</button>`).join('')}</div>` : ''}
   ${nSel ? `<div class="selbar">${[...L.sel].map(id => (L.regs || []).find(d => d.id === id)).filter(Boolean).slice(0, 4).map(d => `<span class="chip b">${esc(shortT(d.t))}</span>`).join('')}${nSel > 4 ? `<span class="chip n">+${ar(nSel - 4)}</span>` : ''}<button class="link" data-act="libselclear">إلغاء التصفية</button></div>` : ''}
   <div id="libres">${libBody()}</div>`;
 }
@@ -1395,10 +1402,12 @@ function libBody() {
     : L.loading ? '' : `<div class="libsetup"><b>مذكراتنا تنضاف هنا</b> بعد تشغيل سكربت الشيت (نفس سكربت التنبيهات): يجمع كل «مذكرة رد» و«مذكرة جوابية» ولوائح الاستئناف والاعتراض والأحكام من درايف المكتب، ويتحدّث كل ساعة وحده. <button class="link" data-act="menu">افتح الإعدادات ←</button></div>`;
   const exN = exMemos().length;
   const exLink = exN ? `<div class="libsetup" style="border-style:solid;border-color:var(--line)">استُبعدت ${cnt(exN, 'مذكرة واحدة', 'مذكرتان', 'مذكرات', 'مذكرة')} (للخصم، أو صحائف دعوى). <button class="link" data-act="memoex">راجعها ←</button></div>` : '';
+  if (!L.q.trim() && L.f === 'judg') { const js = judgments().filter(jwOk);
+    return memoNote + (js.length ? `<div class="box">${js.map(m => `<button class="row1" data-act="libmemo" data-v="${esc(m.id)}" data-i="0"><span class="t"><b>${esc(m.title)}</b><small>${esc(memoLine({ ...m, kind: '' }))}${m.mod ? ' · ' + hijri(String(m.mod).slice(0, 10)) : ''}</small></span>${winChip(m)}</button>`).join('')}</div>` : `<div class="empty">${L.jw ? 'لا أحكام بهذه النتيجة' : 'لا أحكام بعد'}</div>`); }
   if (!L.q.trim()) return `<div class="hint" style="margin:0 18px">جرّب: <b data-act="libtry" data-v="المادة ١٦ المؤسسات الصحية">المادة ١٦ المؤسسات الصحية</b> · <b data-act="libtry" data-v="الحالات الطارئة">الحالات الطارئة</b> · <b data-act="libtry" data-v="الموافقة الخطية">الموافقة الخطية</b></div>` + memoNote + libHome() + exLink;
   // التصفية: الأنظمة المختارة وحدها، ومن المذكرات ما استشهد بأحدها
   const sel = L.sel, inSel = r => !sel.size || (r.memo ? (r.memo.regIds || []).some(id => sel.has(id)) : sel.has(r.id));
-  const res = LIB.search(L.rows.filter(r => (L.f === 'all' || r.grp === L.f) && inSel(r)), L.q, 300);
+  const res = LIB.search(L.rows.filter(r => (L.f === 'all' || r.grp === L.f) && inSel(r) && (L.f !== 'judg' || jwOk(r.memo))), L.q, 300);
   // كلمات الإبراز في النافذة: كلمات النص وحدها، لا ما طابق اسم النظام («المؤسسات الصحية»)
   L.hw = res.words;
   if (!res.hits.length) return memoNote + `<div class="empty">ما لقيت شيء لـ«${esc(L.q)}»${sel.size ? '<br><small>البحث مقصور على الأنظمة المختارة في التصفية</small>' : ''}${res.art && !sel.size ? `<br><small>ابحث برقم المادة مع كلمة من اسم النظام، مثل «المادة ${ar(res.art)} المؤسسات»</small>` : ''}</div>`;
@@ -1505,9 +1514,10 @@ function memoHtml(id, focus) {
   const cited = [...new Map(m.cites.filter(c => c.reg || c.ax).map(c => [LIB.norm(c.reg) + c.n + c.sub + (c.ax || ''), c])).values()];
   const own = ownOf(m), fixed = (S.cfg.libOwn || {})[m.id] != null, judg = m.kind === 'حكم';
   return `<div class="meta">${esc(memoLine(m))}</div><h2 style="margin-top:2px">${esc(m.title)}</h2>
-  ${judg ? `<div class="ownbar"><span class="chip g">حكم</span><small>صدر في قضيةٍ للحمادي، ويُقرأ مع مذكراتها</small></div>` : `<div class="ownbar"><span class="chip ${own ? 'g' : 'r'}">${own ? 'مذكرتنا' : m.claim && m.auto.ours ? 'صحيفة دعوى — لا تظهر في المكتبة' : 'مذكرة خصم — لا تظهر في المكتبة'}</span>${fixed ? '<small>صحّحها الفريق</small>' : `<small>ترجيح آلي: ${esc(m.auto.why.join('، ') || '—')}</small>`}
+  ${judg ? `<div class="ownbar"><span class="chip n">حكم</span>${winChip(m) || '<span class="chip n">النتيجة لم تتبيّن</span>'}<small>${(S.cfg.libWin || {})[m.id] != null ? 'صحّحها الفريق' : 'من المنطوق آليًّا'}</small></div>
+    <div class="ownbar"><small>تصحيح النتيجة:</small>${[['win', 'لصالحنا'], ['loss', 'ضدنا'], ['part', 'جزئي']].map(([k, l]) => `<button class="link" data-act="judgwin" data-v="${esc(m.id)}" data-o="${k}"${winOf(m) === k ? ' style="font-weight:700;text-decoration:underline"' : ''}>${l}</button>`).join(' · ')}</div>` : `<div class="ownbar"><span class="chip ${own ? 'g' : 'r'}">${own ? 'مذكرتنا' : m.claim && m.auto.ours ? 'صحيفة دعوى — لا تظهر في المكتبة' : 'مذكرة خصم — لا تظهر في المكتبة'}</span>${fixed ? '<small>صحّحها الفريق</small>' : `<small>ترجيح آلي: ${esc(m.auto.why.join('، ') || '—')}</small>`}
     <button class="link" data-act="memoown" data-v="${esc(m.id)}" data-o="${own ? 0 : 1}">${own ? 'ليست مذكرتنا؟' : 'هذه مذكرتنا'}</button></div>`}
-  ${sameCase(m).length ? `<label>في القضية نفسها</label><div class="box" style="margin:4px 0 10px">${sameCase(m).map(x => `<button class="row1" data-act="libmemo" data-v="${esc(x.id)}" data-i="0"><span class="t"><b>${esc(x.title)}</b><small>${esc(x.kind)}${x.mod ? ' · ' + hijri(String(x.mod).slice(0, 10)) : ''}</small></span></button>`).join('')}</div>` : ''}
+  ${sameCase(m).length ? `<label>في القضية نفسها</label><div class="box" style="margin:4px 0 10px">${sameCase(m).map(x => `<button class="row1" data-act="libmemo" data-v="${esc(x.id)}" data-i="0"><span class="t"><b>${esc(x.title)}</b><small>${esc(x.kind)}${x.kind === 'حكم' && winOf(x) ? ' · ' + LIB.OUTCOME[winOf(x)] : ''}${x.mod ? ' · ' + hijri(String(x.mod).slice(0, 10)) : ''}</small></span></button>`).join('')}</div>` : ''}
   <a class="drive" href="${esc(safeUrl(m.url) || `https://drive.google.com/open?id=${encodeURIComponent(m.id)}`)}" target="_blank" rel="noopener">📄 ${judg ? 'فتح الحكم' : 'فتح المذكرة'} في درايف</a>
   ${cited.length ? `<label>${judg ? 'الأنظمة المذكورة في الحكم' : 'الأنظمة التي استشهدنا بها'}</label><div class="chips">${cited.map(c => { const { r } = S.lib.target(c); return `<button class="chip ${r ? 'b' : 'n'}" style="border:0" ${r ? `data-act="libart" data-v="${idx.get(r)}"` : ''}>${c.ax ? 'مرفق ' + ar(c.ax) : 'م ' + ar(c.n) + (c.sub ? '/' + esc(c.sub) : '')}${c.reg ? ' · ' + esc(c.reg.replace(/^اللائحة التنفيذية لنظام/, 'لائحة').slice(0, 40)) : ''}</button>`; }).join('')}</div>` : ''}
   ${m.secs.map((s, i) => `<div id="ms${i}">${s.h ? `<label style="color:var(--navy);font-size:13.5px">${esc(s.h)}</label>` : ''}<div class="atext small" style="margin-top:${s.h ? 4 : 12}px${i === focus ? ';border-color:var(--gold)' : ''}">${words.length ? hl(LIB.snippet(s.t, words, 1e6)) : esc(s.t)}</div></div>`).join('')}`;
@@ -2593,7 +2603,17 @@ document.addEventListener('click', async e => {
     case 'calsub': return subscribeCal(v === 'team' ? '__team' : me());
     case 'calopen': { if (S.docs[v] || items().some(i => i.key === v)) { S.back = []; S.open = { type: 'task', k: v }; return renderSheet(); } S.pendingOpen = v; return tryOpen(); }
     case 'seg': S.seg = v; return render();
-    case 'libf': S.lib.f = v; S.lib.n = 30; return render();
+    case 'libf': S.lib.f = v; S.lib.n = 30; if (v !== 'judg') S.lib.jw = ''; return render();
+    case 'libjw': S.lib.jw = v; S.lib.n = 30; return render();
+    case 'judgwin': {
+      // تصحيح الفريق يُحفظ للجميع؛ والضغط على النتيجة نفسها مرةً ثانية يرجعها للقراءة الآلية
+      const o = (S.cfg.libWin || {})[v] === t.dataset.o ? null : t.dataset.o;
+      S.cfg.libWin = { ...(S.cfg.libWin || {}), [v]: o }; DB.saveCfg({ libWin: { [v]: o } });
+      toast(o ? '✓ صُحّحت النتيجة: ' + LIB.OUTCOME[o] : '✓ رجعت للقراءة الآلية');
+      const sc = document.querySelector('.sheet .in')?.scrollTop || 0;
+      renderSheet(); const inn = document.querySelector('.sheet .in'); if (inn) inn.scrollTop = sc;
+      return render();
+    }
     case 'libtry': { S.lib.q = v; S.lib.n = 30; render(); return; }
     case 'libsel': S.back = []; S.open = { type: 'libsel' }; return renderSheet();
     case 'memoex': S.back = []; S.open = { type: 'memoex' }; return renderSheet();
@@ -3066,6 +3086,12 @@ function demoMemos() {
 وحيث لم يقدّم المدعى عليه ما يثبت الإهمال، والتزام الممارس الصحي التزامٌ ببذل عناية.
 منطوق الحكم:
 حكمت الدائرة بإلزام المدعى عليه بأن يدفع للمدعية شركة الحمادي المبلغ المدعى به.`],
+    ['demo-j2', 'حكم ابتدائي خصم تجريبي 4870000102.pdf', 'application/pdf', '2026-12-01T10:00:00Z', 'demo', '', '4870000102', '1', `المحكمة العامة بالرياض
+المدعي: شركة الحمادي القابضة
+الأسباب:
+وحيث ثبت أن المدعية طالبت بالمبلغ قبل تقديم العلاج في حالةٍ إسعافية، مخالفةً المادة (16) من نظام المؤسسات الصحية الخاصة.
+منطوق الحكم:
+حكمت الدائرة برد دعوى المدعي.`],
   ];
 }
 function demoSheet() {
