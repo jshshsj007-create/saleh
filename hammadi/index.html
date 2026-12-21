@@ -1416,13 +1416,19 @@ function libBody() {
   const memoG = LIB.groupSimilar(hits.filter(h => h.d.kind === 'مذكره'), h => h.d.text);
   const under = new Map(memoG.map(g => [g.rep, g.more]));
   const hidden = new Set(memoG.flatMap(g => g.more));
-  const list = hits.filter(h => !hidden.has(h));
+  // ما حكمت به المحكمة في الموضوع يتقدّم كل شيء: المحامي يبحث عن «انعدام الصفة» ليرى أين قُبل ردّنا عليه،
+  // وأين رُدّ فيتجنّبه. فأحكامٌ كسبناها أولًا ثم ما خسرناه، كلُّ حكمٍ مرةً واحدة بأقرب أقسامه للبحث
+  const byJ = new Map(); for (const h of hits) if (h.d.grp === 'judg' && winOf(h.d.memo) && !byJ.has(h.d.memo.id)) byJ.set(h.d.memo.id, h);
+  const jWon = [...byJ.values()].filter(h => winOf(h.d.memo) !== 'loss').slice(0, 3), jLost = [...byJ.values()].filter(h => winOf(h.d.memo) === 'loss').slice(0, 2);
+  const top = L.f === 'all' && (jWon.length || jLost.length) ? new Set([...jWon, ...jLost]) : new Set();
+  const topHtml = top.size ? `<div class="bh">ما حكمت به المحكمة في هذا</div>` + [...jWon, ...jLost].map(h => libResult(h.d, res.words, L.idx.get(h.d))).join('') : '';
+  const list = hits.filter(h => !hidden.has(h) && !top.has(h));
   const shown = list.slice(0, L.n);
   const memoN = list.filter(h => h.d.kind === 'مذكره').length;
   // رقم مادةٍ وحده يجمع المادة نفسها من كل الأنظمة: يُقترح اسم النظام من استشهاداتنا بهذا الرقم، ثم كلمة من موضوع الدفع
   const lawsN = res.art && !res.words.length ? [...new Set([...(L.citeMap || new Map()).values()].filter(g => g.n === res.art && !g.ax).map(g => shortLaw(g.d ? g.d.t : g.reg)))].slice(0, 3) : [];
   const narrow = res.art && !res.words.length && (lawsN.length || memoN > 4) ? `<div class="hint" style="margin:2px 18px 0">${lawsN.length ? 'حدّد النظام: ' + lawsN.map(n => `<b data-act="libtry" data-v="${esc(L.q.trim() + ' ' + n)}">${esc(L.q.trim() + ' ' + n)}</b>`).join(' · ') : ''}${memoN > 4 ? `${lawsN.length ? '<br>' : ''}أو أضف موضوع الدفع: <b data-act="libtry" data-v="${esc(L.q.trim() + ' التوقيع')}">${esc(L.q.trim())} التوقيع</b> · <b data-act="libtry" data-v="${esc(L.q.trim() + ' الإقرار')}">${esc(L.q.trim())} الإقرار</b>` : ''}</div>` : '';
-  return `<div class="bh">${cnt(list.length, 'نتيجة واحدة', 'نتيجتان', 'نتائج', 'نتيجة')}${res.art ? ' · المادة ' + ar(res.art) : ''}${hidden.size ? ` <span style="font-weight:500">(وجُمعت ${cnt(hidden.size, 'صياغة مكررة', 'صياغتان مكررتان', 'صياغات مكررة', 'صياغة مكررة')})</span>` : ''}</div>` + narrow
+  return topHtml + `<div class="bh">${cnt(list.length, 'نتيجة واحدة', 'نتيجتان', 'نتائج', 'نتيجة')}${res.art ? ' · المادة ' + ar(res.art) : ''}${hidden.size ? ` <span style="font-weight:500">(وجُمعت ${cnt(hidden.size, 'صياغة مكررة', 'صياغتان مكررتان', 'صياغات مكررة', 'صياغة مكررة')})</span>` : ''}</div>` + narrow
     + shown.map(h => libResult(h.d, res.words, L.idx.get(h.d), under.get(h))).join('')
     + (list.length > L.n ? `<button class="more sm" style="margin-top:12px" data-act="libmore">عرض المزيد</button>` : '') + memoNote + (L.f === 'memo' ? exLink : '');
 }
