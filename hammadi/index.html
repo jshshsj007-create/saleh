@@ -1523,6 +1523,7 @@ function memoHtml(id, focus) {
   ${judg ? `<div class="ownbar"><span class="chip n">حكم</span>${winChip(m) || '<span class="chip n">النتيجة لم تتبيّن</span>'}<small>${(S.cfg.libWin || {})[m.id] != null ? 'صحّحها الفريق' : 'من المنطوق آليًّا'}</small></div>
     <div class="ownbar"><small>تصحيح النتيجة:</small>${[['win', 'لصالحنا'], ['loss', 'ضدنا'], ['part', 'جزئي']].map(([k, l]) => `<button class="link" data-act="judgwin" data-v="${esc(m.id)}" data-o="${k}"${winOf(m) === k ? ' style="font-weight:700;text-decoration:underline"' : ''}>${l}</button>`).join(' · ')}</div>` : `<div class="ownbar"><span class="chip ${own ? 'g' : 'r'}">${own ? 'مذكرتنا' : m.claim && m.auto.ours ? 'صحيفة دعوى — لا تظهر في المكتبة' : 'مذكرة خصم — لا تظهر في المكتبة'}</span>${fixed ? '<small>صحّحها الفريق</small>' : `<small>ترجيح آلي: ${esc(m.auto.why.join('، ') || '—')}</small>`}
     <button class="link" data-act="memoown" data-v="${esc(m.id)}" data-o="${own ? 0 : 1}">${own ? 'ليست مذكرتنا؟' : 'هذه مذكرتنا'}</button></div>`}
+  ${judg && m.caseNo ? (it => it ? `<label>لائحة الاعتراض على هذا الحكم</label><div class="box" style="margin:4px 0 10px"><button class="row1" data-act="open" data-k="${esc(it.key)}"><span class="t"><b>المهلة من الشيت${it.due ? ' · ' + hijri(it.due) : ''}</b><small>${esc(it.lawyer || 'بلا محامٍ')}${it.status === 'done' ? '' : ' · وكيل الاستئناف يجهّز مسودتها قبل المهلة'}</small></span>${dueChip(it)}</button></div>` : '')(items().find(i => i.key === 'a|' + m.caseNo)) : ''}
   ${sameCase(m).length ? `<label>في القضية نفسها</label><div class="box" style="margin:4px 0 10px">${sameCase(m).map(x => `<button class="row1" data-act="libmemo" data-v="${esc(x.id)}" data-i="0"><span class="t"><b>${esc(x.title)}</b><small>${esc(x.kind)}${x.kind === 'حكم' && winOf(x) ? ' · ' + LIB.OUTCOME[winOf(x)] : ''}${x.mod ? ' · ' + hijri(String(x.mod).slice(0, 10)) : ''}</small></span></button>`).join('')}</div>` : ''}
   <a class="drive" href="${esc(safeUrl(m.url) || `https://drive.google.com/open?id=${encodeURIComponent(m.id)}`)}" target="_blank" rel="noopener">📄 ${judg ? 'فتح الحكم' : 'فتح المذكرة'} في درايف</a>
   ${cited.length ? `<label>${judg ? 'الأنظمة المذكورة في الحكم' : 'الأنظمة التي استشهدنا بها'}</label><div class="chips">${cited.map(c => { const { r } = S.lib.target(c); return `<button class="chip ${r ? 'b' : 'n'}" style="border:0" ${r ? `data-act="libart" data-v="${idx.get(r)}"` : ''}>${c.ax ? 'مرفق ' + ar(c.ax) : 'م ' + ar(c.n) + (c.sub ? '/' + esc(c.sub) : '')}${c.reg ? ' · ' + esc(c.reg.replace(/^اللائحة التنفيذية لنظام/, 'لائحة').slice(0, 40)) : ''}</button>`; }).join('')}</div>` : ''}
@@ -3092,7 +3093,7 @@ function demoMemos() {
 وحيث لم يقدّم المدعى عليه ما يثبت الإهمال، والتزام الممارس الصحي التزامٌ ببذل عناية.
 منطوق الحكم:
 حكمت الدائرة بإلزام المدعى عليه بأن يدفع للمدعية شركة الحمادي المبلغ المدعى به.`],
-    ['demo-j2', 'حكم ابتدائي خصم تجريبي 4870000102.pdf', 'application/pdf', '2026-12-01T10:00:00Z', 'demo', '', '4870000102', '1', `المحكمة العامة بالرياض
+    ['demo-j2', 'حكم ابتدائي شركة الهدى التجريبي 4870000201.pdf', 'application/pdf', '2026-12-01T10:00:00Z', 'demo', '', '4870000201', '1', `المحكمة العامة بالرياض
 المدعي: شركة الحمادي القابضة
 الأسباب:
 وحيث ثبت أن المدعية طالبت بالمبلغ قبل تقديم العلاج في حالةٍ إسعافية، مخالفةً المادة (16) من نظام المؤسسات الصحية الخاصة.
