@@ -176,7 +176,14 @@ export function memoOurs(title, text, mime, team) { return memoScore(title, text
 export function memoTheirs(title) {
   return /(^|[\s_\-])(من|مقدمه|مقدمة)(?=[\s_\-]|$)/.test(String(title || '').replace(/\.[a-z]{2,5}$/i, ''));
 }
+/* الحكم والصك: يُعرفان من كلمةٍ مستقلة في العنوان («حكم استئناف فلان»، «صك حكم الابتدائي»)، لا من «محكمة».
+   وما فيه «مذكرة» أو «لائحة» أو «مرفقات» ليس حكمًا وإن ذكره («لائحة اعتراض على الحكم») */
+export function isJudgment(title) {
+  const t = norm(String(title || '').replace(/\.[a-z]{2,5}$/i, ''));
+  return !/مذكر|لايح|صحيف|كليش|مرفقات/.test(t) && /(^|[\s_\-])(صك|حكم|الحكم)([\s_\-]|$)/.test(t);
+}
 export function memoKind(title) {
+  if (isJudgment(title)) return 'حكم';
   const t = norm(title);
   if (/صحيف|لايحه دعوي|لايحة دعوي|^دعوي/.test(t) && !/جوابي|(^|\s)رد(\s|_|$)/.test(t)) return 'صحيفة دعوى';
   if (/جوابي/.test(t)) return 'مذكرة جوابية';
@@ -222,7 +229,7 @@ export function caseNoOf(title, text) {
 // اسم الخصم من العنوان: ما بقي بعد نوع المذكرة والأرقام
 export function oppOf(title) {
   return String(title || '').replace(/\.[a-z]{2,5}$/i, '').replace(/_/g, ' ')
-    .replace(/مذكر[ةه]\s*(جوابي[ةه]|رد)?/g, '').replace(/\((كليشة|القاسم)\)/g, '')
+    .replace(/مذكر[ةه]\s*(جوابي[ةه]|رد)?/g, '').replace(/(^|\s)(صك|حكم|الحكم)(?=\s|$)/g, ' ').replace(/\((كليشة|القاسم)\)/g, '')
     .replace(/(القضية|قضية)\s*رقم\s*\(?\d+\)?/g, '').replace(/\d{6,}/g, '').replace(/[-–×]/g, ' ')
     .replace(/^\s*(على|علي)\s+(اعتراض|الاستئناف|استئناف|أسئلة الدائرة|مذكرات المدعى عليه)\s*/, '').replace(/(^|\s)(استئناف|مسودة|من|مقدمة)(?=\s|$)/g, ' ').replace(/\s+\d{1,2}\s*$/, '').replace(/\s+/g, ' ').trim();
 }
