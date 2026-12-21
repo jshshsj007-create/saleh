@@ -203,7 +203,7 @@ label{display:block;font-size:12.5px;font-weight:600;color:var(--mute);margin:12
 .res{display:block;width:100%;text-align:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin:10px 14px 0;width:calc(100% - 28px);box-shadow:var(--shadow)}
 .res .src{font-size:11.5px;color:var(--mute);display:flex;gap:6px;align-items:center}
 .res .src .tg{border-radius:6px;padding:0 6px;font-weight:600;font-size:11px}
-.tg.reg{background:var(--bbg);color:var(--b)}.tg.memo{background:var(--abg);color:var(--a)}.tg.judg{background:var(--gbg);color:var(--g)}.tg.ax{background:var(--nbg);color:var(--n)}
+.tg.reg{background:var(--bbg);color:var(--b)}.tg.memo{background:var(--abg);color:var(--a)}.tg.judg{background:var(--gbg);color:var(--g)}.tg.ref{background:var(--navy);color:#fff}.tg.ax{background:var(--nbg);color:var(--n)}
 .res h3{font-size:15px;margin-top:3px;font-weight:700}
 .res .sn{font-size:13.5px;color:var(--text);opacity:.88;margin-top:4px;line-height:1.75;white-space:pre-line;word-break:break-word}
 mark{background:color-mix(in srgb,var(--gold) 38%,transparent);color:inherit;border-radius:3px;padding:0 1px}
@@ -373,7 +373,7 @@ mark{background:color-mix(in srgb,var(--gold) 38%,transparent);color:inherit;bor
 <body>
 <div id="app"><div class="login"><p>جاري التحميل…</p></div></div>
 <script type="module">
-import * as LIB from './lib.js?v=18';
+import * as LIB from './lib.js?v=19';
 // ?demo: الموقع كاملًا ببياناتٍ وهمية في الجهاز، بلا Firebase ولا شيت — للتجربة والفحص قبل النشر
 const DEMO = new URLSearchParams(location.search).has('demo');
 
@@ -1267,7 +1267,7 @@ function memosFrom(res) {
     for (const m of byText.values()) if (/pdf/.test(m.mime)) m.text = LIB.unreverse(m.text, vocab);
   }
   // كل المذكرات تُحفظ، ومذكرتنا منها ما رجّحته العلامات أو ما صحّحه الفريق يدويًا (ownOf)
-  return [...byText.values()].map(m => ({
+  return [...byText.values()].map(m => LIB.isRef(m.title) ? refDoc(m) : ({
     ...m, kind: LIB.memoKind(m.title), caseNo: LIB.caseNoOf(m.title, m.text), opp: LIB.oppOf(m.title),
     auto: LIB.memoScore(m.title, m.text, m.mime, S.cfg.team || []), claim: LIB.isClaim(m.title, m.text),
     // نتيجة الحكم تُقرأ من منطوقه آليًّا، وتصحيح الفريق يغلبها (winOf)
@@ -1275,9 +1275,13 @@ function memosFrom(res) {
     ...(secs => ({ secs, cites: LIB.memoCites(secs) }))(LIB.memoSections(m.text)),
   })).sort((a, b) => String(b.mod).localeCompare(String(a.mod)));
 }
+// مرجع الأحكام ملفٌّ في درايف لا في الشيفرة (المستودع عام)، فيُقرأ مع المذكرات ويُقطَّع على عناوينه:
+// كل فرعٍ نتيجةٌ في البحث، فمن بحث «الحالات الطارئة» رأى خلاصة ما حكمت به المحاكم قبل تفاصيلها
+const refDoc = m => ({ ...m, kind: 'مرجع', caseNo: '', opp: '', auto: { ours: false, why: [] }, claim: false, win: null, secs: LIB.refSections(m.text), cites: [] });
+const refs = () => (S.lib.memos || []).filter(m => m.kind === 'مرجع');
 // تصحيح الفريق يغلب الترجيح، ويُحفظ للجميع في الإعداد
 // صحيفة الدعوى لا تدخل وإن كانت منّا (إلا أن يُدخلها الفريق يدويًا): صيغتها المكررة تغطي على الردود
-const ownOf = m => { if (m.kind === 'حكم') return false; const o = (S.cfg.libOwn || {})[m.id]; return o != null ? !!o : m.auto.ours && !m.claim; };
+const ownOf = m => { if (m.kind === 'حكم' || m.kind === 'مرجع') return false; const o = (S.cfg.libOwn || {})[m.id]; return o != null ? !!o : m.auto.ours && !m.claim; };
 const ourMemos = () => (S.lib.memos || []).filter(ownOf);
 // الأحكام تُقرأ من الدرايف مع المذكرات، ولها قسمها: ما قبلته المحكمة وما ردّته هو ما يُبحث عنه قبل الكتابة
 const judgments = () => (S.lib.memos || []).filter(m => m.kind === 'حكم');
@@ -1285,7 +1289,7 @@ const winOf = m => { const o = (S.cfg.libWin || {})[m.id]; return o != null ? o 
 const winChip = m => { const w = winOf(m); return w ? `<span class="chip ${w === 'win' ? 'g' : w === 'loss' ? 'r' : 'a'}" style="font-size:10.5px">${LIB.OUTCOME[w]}</span>` : ''; };
 // تصفية الأحكام بنتيجتها: «كسبناها» تشمل الجزئي، لأن المحامي يبحث فيها عمّا قبلته المحكمة
 const jwOk = m => !S.lib.jw || (S.lib.jw === 'win' ? ['win', 'part'].includes(winOf(m)) : winOf(m) === S.lib.jw);
-const exMemos = () => (S.lib.memos || []).filter(m => !ownOf(m) && m.kind !== 'حكم');
+const exMemos = () => (S.lib.memos || []).filter(m => !ownOf(m) && m.kind !== 'حكم' && m.kind !== 'مرجع');
 // اسم النظام كما كُتب في المذكرة ← ملفّه في المكتبة، بتطابق كلماته المميِّزة («المؤسسات الصحية الخاصة»)
 const GENERIC = new Set(['نظام', 'لنظام', 'النظام', 'اللايحه', 'لايحه', 'التنفيذيه', 'ولايحته', 'ولايحتها', 'التنفيذيه', 'و', 'ل', 'في', 'المعتمده', 'تنظيم']);
 const sig = t => LIB.norm(t).replace(/[()\-–]/g, ' ').split(/\s+/).filter(w => w && !GENERIC.has(w));
@@ -1324,6 +1328,8 @@ function libRows() {
     return { d, r: d && (byArt.get(d.id + '|1|' + c.n) || [...byArt.values()].find(x => x.id === d.id && x.n === c.n)) };
   };
   L.citeMap = new Map();
+  for (const m of refs()) m.secs.forEach((sec, i) => rows.push({ kind: 'مذكره', grp: 'ref', memo: m, sec: i, text: sec.t, h: sec.h, docTitle: m.title, cites: [],
+    xn: LIB.norm(sec.h + '\n' + sec.t) }));
   for (const m of judgments()) {
     m.regIds = [...new Set(m.cites.map(c => (L.target(c).d || {}).id).filter(Boolean))];
     m.secs.forEach((sec, i) => rows.push({ kind: 'مذكره', grp: 'judg', memo: m, sec: i, text: sec.t, h: sec.h, docTitle: m.title, cites: [],
@@ -1365,9 +1371,9 @@ function libResult(r, words, i, more) {
     const m = r.memo, k = m.id + '|' + r.sec, open = S.lib.exp && S.lib.exp.has(k);
     const dup = more && more.length ? `<div class="dupbox"><button class="link" data-act="libdup" data-v="${esc(k)}">${open ? '⌃ إخفاء' : '⌄'} نفس الصياغة في ${cnt(more.length, 'مذكرة أخرى', 'مذكرتين أخريين', 'مذكرات أخرى', 'مذكرة أخرى')}</button>
       ${open ? more.map(h => `<button class="row1" data-act="libmemo" data-v="${esc(h.d.memo.id)}" data-i="${h.d.sec}"><span class="t"><b>${esc(h.d.memo.title)}</b><small>${esc(memoLine(h.d.memo))}</small></span></button>`).join('') : ''}</div>` : '';
-    return `<button class="res" data-act="libmemo" data-v="${esc(m.id)}" data-i="${r.sec}"><div class="src">${m.kind === 'حكم' ? '<span class="tg judg">حكم</span>' + winChip(m) : '<span class="tg memo">مذكرتنا</span>'}${esc(m.kind === 'حكم' ? memoLine({ ...m, kind: '' }) : memoLine(m))}</div>
+    return `<button class="res" data-act="libmemo" data-v="${esc(m.id)}" data-i="${r.sec}"><div class="src">${m.kind === 'مرجع' ? '<span class="tg ref">المرجع</span>خلاصة أحكامنا' : m.kind === 'حكم' ? '<span class="tg judg">حكم</span>' + winChip(m) + esc(memoLine({ ...m, kind: '' })) : '<span class="tg memo">مذكرتنا</span>' + esc(memoLine(m))}</div>
       <h3>${esc(r.h || m.title)}</h3><div class="sn">${hl(LIB.snippet(flat(r.text), words, 260))}</div>
-      <div class="ft"><span class="chip n">${esc(m.title)}</span>${m.mod ? `<span class="chip n">${hijri(String(m.mod).slice(0, 10))}</span>` : ''}</div></button>${dup}`;
+      ${m.kind === 'مرجع' ? '' : `<div class="ft"><span class="chip n">${esc(m.title)}</span>${m.mod ? `<span class="chip n">${hijri(String(m.mod).slice(0, 10))}</span>` : ''}</div>`}</button>${dup}`;
   }
   return `<button class="res" data-act="libart" data-v="${i}"><div class="src"><span class="tg ${r.grp}">${r.grp === 'ax' ? 'مرفق' : 'نظام'}</span>${esc(r.docTitle)}</div>
     <h3>${artName(r)}</h3><div class="sn">${hl(LIB.snippet(flat(r.text), words, 260))}</div>
@@ -1381,7 +1387,7 @@ function libHtml() {
   const nSel = L.sel.size;
   return `<div class="h1">المكتبة القانونية</div><div class="sub">${L.regs ? `${cnt(nRegs, 'نظام', 'نظامان', 'أنظمة', 'نظامًا')} ولائحة وتعميم · ${cnt(nAx, 'مرفق', 'مرفقان', 'مرفقات', 'مرفقًا')}${L.memos ? ` · ${cnt(ourMemos().length, 'مذكرة واحدة', 'مذكرتان', 'مذكرات', 'مذكرة')} من مذكراتنا${judgments().length ? ` · ${cnt(judgments().length, 'حكم واحد', 'حكمان', 'أحكام', 'حكمًا')}${judgments().filter(m => ['win', 'part'].includes(winOf(m))).length ? ` (كسبنا ${ar(judgments().filter(m => ['win', 'part'].includes(winOf(m))).length)})` : ''}` : ''}` : ''}` : 'الأنظمة الصحية ومذكراتنا وأحكامنا في بحثٍ واحد'}</div>
   <div class="lsearch"><input type="search" id="lq" placeholder="المادة ١٦ المؤسسات · الحالات الطارئة · بذل عناية" value="${esc(L.q)}" autocomplete="off" enterkeyhint="search"></div>
-  <div class="seg">${[['all', 'الكل'], ['reg', 'الأنظمة'], ['ax', 'المرفقات'], ['memo', 'مذكراتنا'], ['judg', 'الأحكام']].map(([k, l]) => `<button class="${L.f === k ? 'on' : ''}" data-act="libf" data-v="${k}">${l}</button>`).join('')}
+  <div class="seg">${[['all', 'الكل'], ['reg', 'الأنظمة'], ['ax', 'المرفقات'], ['memo', 'مذكراتنا'], ['judg', 'الأحكام'], ...(refs().length ? [['ref', 'المرجع']] : [])].map(([k, l]) => `<button class="${L.f === k ? 'on' : ''}" data-act="libf" data-v="${k}">${l}</button>`).join('')}
     <button class="fbtn${nSel ? ' on' : ''}" data-act="libsel" aria-label="تصفية الأنظمة"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 5h18M6 12h12M10 19h4"/></svg>${nSel ? ar(nSel) : 'تصفية'}</button></div>
   ${L.f === 'judg' ? `<div class="seg" style="margin-top:6px">${[['', 'كل الأحكام'], ['win', 'كسبناها'], ['loss', 'خسرناها']].map(([k, l]) => `<button class="${(L.jw || '') === k ? 'on' : ''}" data-act="libjw" data-v="${k}">${l}</button>`).join('')}</div>` : ''}
   ${nSel ? `<div class="selbar">${[...L.sel].map(id => (L.regs || []).find(d => d.id === id)).filter(Boolean).slice(0, 4).map(d => `<span class="chip b">${esc(shortT(d.t))}</span>`).join('')}${nSel > 4 ? `<span class="chip n">+${ar(nSel - 4)}</span>` : ''}<button class="link" data-act="libselclear">إلغاء التصفية</button></div>` : ''}
@@ -1404,6 +1410,8 @@ function libBody() {
   const exLink = exN ? `<div class="libsetup" style="border-style:solid;border-color:var(--line)">استُبعدت ${cnt(exN, 'مذكرة واحدة', 'مذكرتان', 'مذكرات', 'مذكرة')} (للخصم، أو صحائف دعوى). <button class="link" data-act="memoex">راجعها ←</button></div>` : '';
   if (!L.q.trim() && L.f === 'judg') { const js = judgments().filter(jwOk);
     return memoNote + (js.length ? `<div class="box">${js.map(m => `<button class="row1" data-act="libmemo" data-v="${esc(m.id)}" data-i="0"><span class="t"><b>${esc(m.title)}</b><small>${esc(memoLine({ ...m, kind: '' }))}${m.mod ? ' · ' + hijri(String(m.mod).slice(0, 10)) : ''}</small></span>${winChip(m)}</button>`).join('')}</div>` : `<div class="empty">${L.jw ? 'لا أحكام بهذه النتيجة' : 'لا أحكام بعد'}</div>`); }
+  // المرجع بلا بحث: فهرس أقسامه، كلٌّ يفتح على موضعه
+  if (!L.q.trim() && L.f === 'ref') return refs().map(m => `<div class="box">${m.secs.map((x, i) => `<button class="row1" data-act="libmemo" data-v="${esc(m.id)}" data-i="${i}"><span class="t"><b>${esc(x.h)}</b><small>${esc(flat(x.t).slice(0, 90))}…</small></span></button>`).join('')}</div>`).join('') || '<div class="empty">المرجع لم يُقرأ بعد</div>';
   if (!L.q.trim()) return `<div class="hint" style="margin:0 18px">جرّب: <b data-act="libtry" data-v="المادة ١٦ المؤسسات الصحية">المادة ١٦ المؤسسات الصحية</b> · <b data-act="libtry" data-v="الحالات الطارئة">الحالات الطارئة</b> · <b data-act="libtry" data-v="الموافقة الخطية">الموافقة الخطية</b></div>` + memoNote + libHome() + exLink;
   // التصفية: الأنظمة المختارة وحدها، ومن المذكرات ما استشهد بأحدها
   const sel = L.sel, inSel = r => !sel.size || (r.memo ? (r.memo.regIds || []).some(id => sel.has(id)) : sel.has(r.id));
@@ -1420,8 +1428,11 @@ function libBody() {
   // وأين رُدّ فيتجنّبه. فأحكامٌ كسبناها أولًا ثم ما خسرناه، كلُّ حكمٍ مرةً واحدة بأقرب أقسامه للبحث
   const byJ = new Map(); for (const h of hits) if (h.d.grp === 'judg' && winOf(h.d.memo) && !byJ.has(h.d.memo.id)) byJ.set(h.d.memo.id, h);
   const jWon = [...byJ.values()].filter(h => winOf(h.d.memo) !== 'loss').slice(0, 3), jLost = [...byJ.values()].filter(h => winOf(h.d.memo) === 'loss').slice(0, 2);
-  const top = L.f === 'all' && (jWon.length || jLost.length) ? new Set([...jWon, ...jLost]) : new Set();
-  const topHtml = top.size ? `<div class="bh">ما حكمت به المحكمة في هذا</div>` + [...jWon, ...jLost].map(h => libResult(h.d, res.words, L.idx.get(h.d))).join('') : '';
+  // وخلاصة المرجع فوقها: ما استقرّ عليه القضاء في الموضوع، مكتوبًا لنا، قبل الأحكام واحدًا واحدًا
+  const rTop = L.f === 'all' ? hits.filter(h => h.d.grp === 'ref').slice(0, 2) : [];
+  const top = new Set(L.f === 'all' ? [...rTop, ...jWon, ...jLost] : []);
+  const topHtml = (rTop.length ? `<div class="bh">من مرجع الأحكام</div>` + rTop.map(h => libResult(h.d, res.words, L.idx.get(h.d))).join('') : '')
+    + (L.f === 'all' && (jWon.length || jLost.length) ? `<div class="bh">ما حكمت به المحكمة في هذا</div>` + [...jWon, ...jLost].map(h => libResult(h.d, res.words, L.idx.get(h.d))).join('') : '');
   const list = hits.filter(h => !hidden.has(h) && !top.has(h));
   const shown = list.slice(0, L.n);
   const memoN = list.filter(h => h.d.kind === 'مذكره').length;
@@ -1519,6 +1530,10 @@ function memoHtml(id, focus) {
   const idx = new Map(S.lib.rows.map((x, j) => [x, j]));
   const cited = [...new Map(m.cites.filter(c => c.reg || c.ax).map(c => [LIB.norm(c.reg) + c.n + c.sub + (c.ax || ''), c])).values()];
   const own = ownOf(m), fixed = (S.cfg.libOwn || {})[m.id] != null, judg = m.kind === 'حكم';
+  if (m.kind === 'مرجع') return `<div class="meta">خلاصة ما حكمت به المحاكم في قضايانا · يُحدَّث من درايف</div><h2 style="margin-top:2px">${esc(m.title)}</h2>
+  <a class="drive" href="${esc(safeUrl(m.url) || `https://drive.google.com/open?id=${encodeURIComponent(m.id)}`)}" target="_blank" rel="noopener">📄 فتح المرجع في درايف</a>
+  <div class="chips" style="margin-top:8px">${m.secs.map((x, i) => [x.h.replace(/ — .*/, ''), i]).filter(([t], i, A) => A.findIndex(y => y[0] === t) === i).map(([t, i]) => `<button class="chip n" style="border:0" data-act="libmemo" data-v="${esc(m.id)}" data-i="${i}">${esc(t.slice(0, 30))}</button>`).join('')}</div>
+  ${m.secs.map((x, i) => `<div id="ms${i}"><label style="color:var(--navy);font-size:13.5px">${esc(x.h)}</label><div class="atext small" style="margin-top:4px${i === focus ? ';border-color:var(--gold)' : ''}">${words.length ? hl(LIB.snippet(x.t, words, 1e6)) : esc(x.t)}</div></div>`).join('')}`;
   return `<div class="meta">${esc(memoLine(m))}</div><h2 style="margin-top:2px">${esc(m.title)}</h2>
   ${judg ? `<div class="ownbar"><span class="chip n">حكم</span>${winChip(m) || '<span class="chip n">النتيجة لم تتبيّن</span>'}<small>${(S.cfg.libWin || {})[m.id] != null ? 'صحّحها الفريق' : 'من المنطوق آليًّا'}</small></div>
     <div class="ownbar"><small>تصحيح النتيجة:</small>${[['win', 'لصالحنا'], ['loss', 'ضدنا'], ['part', 'جزئي']].map(([k, l]) => `<button class="link" data-act="judgwin" data-v="${esc(m.id)}" data-o="${k}"${winOf(m) === k ? ' style="font-weight:700;text-decoration:underline"' : ''}>${l}</button>`).join(' · ')}</div>` : `<div class="ownbar"><span class="chip ${own ? 'g' : 'r'}">${own ? 'مذكرتنا' : m.claim && m.auto.ours ? 'صحيفة دعوى — لا تظهر في المكتبة' : 'مذكرة خصم — لا تظهر في المكتبة'}</span>${fixed ? '<small>صحّحها الفريق</small>' : `<small>ترجيح آلي: ${esc(m.auto.why.join('، ') || '—')}</small>`}
@@ -2329,7 +2344,7 @@ function libFind() {
   const out = new Map(), word = /(^|[\s_\-])(صك|حكم|الحكم)([\s_\-.]|$)/;
   const Q = ["title contains 'مذكرة'", "title contains 'مذكره'", "title contains 'كليشة'", "title contains 'كليشه'",
     "title contains 'لائحة استئناف'", "title contains 'لائحه استئناف'", "title contains 'لائحة اعتراض'", "title contains 'لائحه اعتراض'",
-    "title contains 'لائحة نقض'", "title contains 'طلب نقض'", "title contains 'حكم'", "title contains 'صك'"];
+    "title contains 'لائحة نقض'", "title contains 'طلب نقض'", "title contains 'حكم'", "title contains 'صك'", "title contains 'مرجع الأحكام'"];
   for (const q of Q) {
     const loose = /'(حكم|صك)'/.test(q), it = DriveApp.searchFiles(q + ' and trashed = false and ' + types);
     while (it.hasNext()) { const f = it.next(); if (!loose || word.test(f.getName())) out.set(f.getId(), f); }
@@ -3041,6 +3056,20 @@ function demoOps() {
 function demoMemos() {
   const D = 'application/vnd.google-apps.document';
   return [
+    ['demo-ref', 'مرجع الأحكام — تجريبي', D, '2026-12-01T10:00:00Z', 'demo', '', '', '1', `# مرجع الأحكام — الحمادي (تجريبي)
+> نصٌّ تجريبي يبيّن شكل المرجع في المكتبة، لا يمثّل أحكامًا حقيقية.
+
+## ١. الحالات الطارئة
+### متى نكسب
+- إذا ثبت من ملف الطوارئ أن الحالة **طارئة** فلا تُشترط الموافقة الخطية على التكلفة.
+| الدفع | ما حكمت به المحكمة |
+|---|---|
+| لم أوقّع على التكلفة | رُدّ الدفع لأن الحالة طارئة |
+### لماذا نخسر
+- غياب تقرير الطوارئ المؤرَّخ يُضعف الاستثناء.
+
+## ٢. انعدام الصفة
+- الدفع بانعدام صفة المستشفى يُرَدّ بالسجل التجاري للفرع.`],
     ['demo-m1', 'مذكرة رد سامي التجريبي', D, '2026-10-20T10:00:00Z', 'demo', '', '4870000101', '1', `صاحب الفضيلة رئيس الدائرة حفظه الله
 إشارة إلى المذكرة المقدمة من المدعى عليه في القضية رقم (4870000101)، نجيب بما يلي:
 أولاً: الرد على الدفع بعدم الموافقة على التكلفة:

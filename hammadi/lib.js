@@ -222,7 +222,34 @@ export function judgmentOutcome(text) {
   return null;
 }
 export const OUTCOME = { win: 'لصالح الحمادي', loss: 'ضد الحمادي', part: 'جزئي' };
+/* مرجع الأحكام: خلاصة ما حكمت به المحاكم في قضايا الحمادي، ملفٌّ واحد في درايف المكتب (لا في الشيفرة، فالمستودع عام).
+   يُكتب بعناوين «## القسم» و«### الفرع»، فيُقطَّع عليها: كل فرعٍ نتيجةُ بحثٍ وحده، وعنوانه يحمل قسمه
+   ليُفهم وحده («الحالات الإسعافية — لماذا نخسر»). والجدول يصير سطورًا تُقرأ، والإبراز يُنزع */
+export const isRef = title => /مرجع الاحكام/.test(norm(title));
+export function refSections(text) {
+  const secs = []; let top = '', cur = null;
+  const push = () => { if (cur && cur.t.some(l => l.trim())) secs.push({ h: cur.h, t: cur.t.join('\n').replace(/\n{3,}/g, '\n\n').trim() }); };
+  // ونسخةٌ مصدَّرة من مستند جوجل قد تحمل علامات الكتابة مهرَّبة («\\#\\#»): تُعاد كما كُتبت
+  for (let l of String(text || '').replace(/\r/g, '').replace(/\\([#*>|\-_.])/g, '$1').split('\n')) {
+    const m = l.match(/^\s*(#{1,3})\s+(.*)$/);
+    if (m) {
+      const h = m[2].replace(/\*\*/g, '').trim();
+      if (m[1].length === 1) continue;
+      push();
+      if (m[1].length === 2) { top = h; cur = { h, t: [] }; } else cur = { h: (top ? top.replace(/\s*\(.*\)\s*$/, '') + ' — ' : '') + h, t: [] };
+      continue;
+    }
+    if (/^\s*\|?\s*-{3,}/.test(l) || /^\s*-{3,}\s*$/.test(l)) continue;
+    if (/^\s*\|/.test(l)) l = l.replace(/^\s*\||\|\s*$/g, '').split('|').map(x => x.trim()).filter(Boolean).join(' — ');
+    l = l.replace(/\*\*/g, '').replace(/^\s*>\s?/, '');
+    if (!cur) cur = { h: 'مقدمة المرجع', t: [] };
+    cur.t.push(l);
+  }
+  push();
+  return secs;
+}
 export function memoKind(title) {
+  if (isRef(title)) return 'مرجع';
   if (isJudgment(title)) return 'حكم';
   const t = norm(title);
   if (/صحيف|لايحه دعوي|لايحة دعوي|^دعوي/.test(t) && !/جوابي|(^|\s)رد(\s|_|$)/.test(t)) return 'صحيفة دعوى';
